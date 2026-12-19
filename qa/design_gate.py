@@ -22,9 +22,12 @@ from playwright.sync_api import sync_playwright
 # declared heights the client will paste into the CMS (updated per pass)
 # heights the client pastes into the CMS — must cover the MONTHLY layout too, which is
 # a second, taller shape (that omission shipped a 70px inner scroll at 320px)
+# 19 Dec 2026 (PayMe returns as the third payment rail): pay is re-declared to the
+# 23 Nov frame (690 / 800 — the open help panels fit it at every width) and `all`
+# moves 2010 / 2130 → 2100 / 2275.
 DECLARED = {
-    "zh-HK": {"calc": 1495, "input": 880, "result": 725, "pay": 505, "receipt": 60, "all": 2010},
-    "en": {"calc": 1610, "input": 940, "result": 860, "pay": 535, "receipt": 60, "all": 2130},
+    "zh-HK": {"calc": 1495, "input": 880, "result": 725, "pay": 690, "receipt": 60, "all": 2100},
+    "en": {"calc": 1610, "input": 940, "result": 860, "pay": 800, "receipt": 60, "all": 2275},
 }
 WIDTHS = (320, 360, 390, 414, 568, 768, 944, 1280, 1440)
 PARTS = ("calc", "input", "result", "pay", "receipt", "all")

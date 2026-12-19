@@ -12,7 +12,7 @@ If a line here is wrong, the build is wrong — this document is the boundary be
 | It is | It is not |
 |---|---|
 | The interactive calculator (amount, band, months → estimate) | The page hero, promo banner, FAQ or any editorial copy |
-| The payment rails (AlipayHK QR + credit card) | A payment processor (the money moves inside AlipayHK, or on the Foundation's own card page) |
+| The payment rails (PayMe QR + AlipayHK QR + credit card) | A payment processor (the money moves inside PayMe / AlipayHK, or on the Foundation's own card page) |
 | The receipt-request capture form — **phase 2, returns with PayMe** | The receipt generator / CRM (that is the backend, Phase 1) |
 | A postMessage event source for the host's GTM | An analytics implementation of its own |
 
@@ -31,14 +31,14 @@ Measured by `qa/sweep_heights.py` at **22 widths from 320px to 1440px**, per lan
 
 | # | Block | URL | Height · zh-HK | Height · en | Content peak zh-HK | Content peak en |
 |---|---|---|---|---|---|---|
-| 0 | **One link (calculator → result → payment)** | `/embed/?part=all` (also the bare `/embed/`) | **2010px** | **2130px** | 1942 (at 944px, monthly) | 2062 (at 320px, monthly) |
+| 0 | **One link (calculator → result → payment)** | `/embed/?part=all` (also the bare `/embed/`) | **2100px** | **2275px** | 2037 (at 944px, monthly) | 2208 (at 320px, monthly) |
 | 1 | Calculator + result | `/embed/?part=calc` | **1495px** | **1610px** | 1425 (at 944px, monthly) | 1541 (at 320px, monthly) |
 | 1a | Calculator only | `/embed/?part=input` | **880px** | **940px** | 817 (at 900px, monthly) | 875 (at 900px, monthly) |
 | 1b | Result only | `/embed/?part=result` | **725px** | **860px** | 660 (at 320px) | 792 (at 320px) |
-| 2 | Payment | `/embed/?part=pay` | **505px** | **535px** | 443 (at 900px) | 472 (at 900px) |
+| 2 | Payment | `/embed/?part=pay` | **690px** | **800px** | 538 (at 900px) | 567 (at 900px) |
 | 3 | Receipt — **empty frame in phase 1** | `/embed/?part=receipt` | **60px** | **60px** | renders nothing | renders nothing |
 
-**Quoted at the five widths the client asked for (content height, px) — re-measured 25 Nov 2026**
+**Quoted at the five widths the client asked for (content height, px) — re-measured 19 Dec 2026**
 
 | Block | 320 | 390 | 768 | 1024 | 1440 |
 |---|---|---|---|---|---|
@@ -46,14 +46,30 @@ Measured by `qa/sweep_heights.py` at **22 widths from 320px to 1440px**, per lan
 | `?part=input` · en | 777 | 744 | 859 | 836 | 836 |
 | `?part=result` · zh | 660 | 591 | 638 | 652 | 652 |
 | `?part=result` · en | 792 | 718 | 638 | 652 | 652 |
-| `?part=pay` · zh | 375 | 375 | 398 | 443 | 443 |
-| `?part=pay` · en | 403 | 403 | 426 | 472 | 472 |
+| `?part=pay` · zh | 521 | 493 | 493 | 538 | 443 |
+| `?part=pay` · en | 549 | 521 | 521 | 567 | 472 |
 | `?part=receipt` · zh | 60 | 60 | 60 | 60 | 60 |
 | `?part=receipt` · en | 60 | 60 | 60 | 60 | 60 |
 | `?part=calc` · zh | 1339 | 1218 | 1401 | 1425 | 1425 |
 | `?part=calc` · en | 1541 | 1434 | 1481 | 1475 | 1475 |
-| `?part=all` · zh | 1803 | 1682 | 1872 | 1942 | 1942 |
-| `?part=all` · en | 2062 | 1926 | 1981 | 2020 | 2020 |
+| `?part=all` · zh | 1950 | 1800 | 1967 | 2037 | 1942 |
+| `?part=all` · en | 2208 | 2045 | 2076 | 2115 | 2020 |
+
+> **Revised 19 Dec 2026 (PayMe returns as the third payment rail, `qa/apply_payme_return_20261219.py`).**
+> Denise asked for the PayMe QR back, laid out like the AlipayHK one, with the same
+> receipt-application tooltip on the PayMe rail (her PayMe screenshots follow later — the tooltip
+> reuses the AlipayHK crops and sentences as a placeholder, and its intro/outro say so).
+> - `?part=pay` at ≥720px is a row of **three tiles** from 1100px (two QR tiles + the card tile,
+>   1160px pair); between 720 and 1099px the two QR tiles share a row and the card tile spans
+>   the row beneath as one compact horizontal row. Below 720px the mobile rows are unchanged in
+>   shape: AlipayHK → its receipt note → PayMe → its receipt note → card.
+> - **Declared heights: `pay` 505 → 690px zh / 535 → 800px en** (back to the 23 Nov declaration:
+>   the open help panels are sized against the frame the host sets, and both panels fit 690/800
+>   at every width), **`all` 2010 → 2100px zh / 2130 → 2275px en** (peak + 63–67px slack).
+>   New peaks: pay 538 / 567 (both at 900px), all 2037 @944 / 2208 @320.
+> - The PayMe QR is `assets/logos/payme-qr.png`, the 264px tight crop of the published PayMe
+>   donation QR; it decodes to `https://qr.payme.hsbc.com.hk/2/J9idwVdAVdVPhjocykRTAB` (the same
+>   destination as the mobile PayMe row). `qa/poc_test.py` screenshots and decodes BOTH tiles.
 
 > **Revised 25 Nov 2026 (the disclaimer left the widget, `qa/apply_remove_disclaimer_20261125.py`).**
 > The client added a Rich Text Editor block on their own page to carry the legal disclaimer, so the widget

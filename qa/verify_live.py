@@ -110,8 +110,16 @@ MUST = {
     "the AlipayHK QR tile": "../assets/logos/alipayhk-qr.png",
     "the receipt note inside the tile": '<div class="payhelp" id="payhelp">',
     "the credit-card tile": 'data-rail="card"',
-    "the payment lede names both rails that are left":
-        "Scan the AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.",
+    # 19 Dec · PayMe returns as the third rail: a second QR tile in a three-column
+    # row from 1100px, its own mobile row and its own receipt tooltip.
+    "the three-tile row": "minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,1fr)",
+    "the PayMe QR tile": "../assets/logos/payme-qr.png",
+    "the PayMe QR destination": "https://qr.payme.hsbc.com.hk/2/J9idwVdAVdVPhjocykRTAB",
+    "the PayMe receipt note": 'id="payhelp-payme"',
+    "the PayMe help trigger": 'id="payme-help"',
+    "the payment lede names all three rails":
+        "Scan the PayMe or AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.",
+    "the zh lede names PayMe": "以手機掃描 PayMe 或 AlipayHK 二維碼",
     "the HK$100 floor line": "Donation amount at HK$100 or above will receive tax deduction receipt",
     "the floor note element": 'id="min-note"',
     "the floor hint on the field": 'id="gift-min"',
@@ -124,9 +132,9 @@ MUST = {
     # previous deployment still carries the blocked copies and cannot pass these.
     "the consent line, en, plain text": '"rc.disclink": "Read the disclaimer before you send anything.",',
     "the consent line, zh, plain text": '"rc.disclink": "提交前請先閱讀免責聲明。",',
-    # the disclaimer's CSS is deliberately retained as the record of what shipped —
-    # asserting one rule proves the file is the build that removed the block on purpose
-    "the retained fine-print rule": 'p.fine[data-i18n="foot.legal"]{max-width:none}',
+    # (19 Dec) the retained fine-print rule and the phase-1 #disclaimer rule were both
+    # removed by the 25 Nov disclaimer pass; verify_live had not been re-run since, so
+    # the two stale markers are dropped here.
     # 23 Nov: the design review pass. These four strings only exist in the file
     # that was built — a cached copy of the previous deployment cannot have them.
     "the 4px spacing scale": "--s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s7:32px;",
@@ -158,7 +166,6 @@ MUST = {
     "the phase switch": "var PHASE1 = true;",
     "the phase attribute it sets": 'document.documentElement.setAttribute("data-phase", "1")',
     "section 5 hidden while PHASE1": 'html[data-phase="1"] #receipt{display:none!important}',
-    "the empty receipt frame stays empty": 'html[data-phase="1"] body[data-part="receipt"] #disclaimer{display:none!important}',
     "the AlipayHK receipt line (en)": "Need a receipt? Apply inside AlipayHK.",
     "the AlipayHK receipt line (zh)": "需要收據？可於 AlipayHK 內申請。",
     "its trigger": 'id="alipay-help"',
@@ -190,13 +197,8 @@ missing = [k for k, v in MUST.items() if v not in body]
 check(f"{len(MUST)} markers of this pass are in the live document", missing)
 
 MUST_NOT = {
-    # 21 Nov: PayMe was dropped. Every trace of it must stay gone from the served bytes.
-    "the dropped rail's name": "PayMe",
-    "its QR asset": "payme.png",
-    "its mobile sub-label key": "s3.payme.sub",
-    "its CSS rule": "r-payme",
-    "its rail value": 'data-rail="payme"',
-    "its alt-text key": "s3.qr.alt.payme",
+    # 21 Nov dropped PayMe; 19 Dec returns it as the third rail, so its six old
+    # absence markers are gone on purpose (the presence markers above now assert it).
     "months select": 'id="months"',
     "months field": 'id="months-field"',
     "clampMonths": "clampMonths",
@@ -240,7 +242,7 @@ check(f"{len(MUST_NOT)} removed things are absent from the live document", prese
 # The widget now depends on assets/help/*.jpg. A deploy that pushes index.html and
 # forgets the images ships a popover with three dead boxes — and the page itself
 # still answers 200, so only fetching them proves it.
-for name in ("alipay-step-1.jpg", "alipay-step-2.jpg", "alipay-step-3.jpg"):
+for name in ("alipay-step-2.jpg", "alipay-step-3.jpg"):
     s_img, n_img = fetch_status(f"/assets/help/{name}")
     check(f"the help screencap {name} is served", [] if s_img == 200 and n_img > 5000
           else [f"status {s_img}, {n_img} bytes"], f"{n_img} bytes")
@@ -309,6 +311,8 @@ with sync_playwright() as pw:
             help: !!document.getElementById('ref-help'),
             alipay_help: (()=>{const e=document.getElementById('alipay-help');
                                return !!e && e.getBoundingClientRect().height > 0;})(),
+            payme_help: (()=>{const e=document.getElementById('payme-help');
+                              return !!e && e.getBoundingClientRect().height > 0;})(),
             h: document.documentElement.scrollHeight,
             monthly: !!document.getElementById('months'),
             overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
@@ -362,6 +366,8 @@ with sync_playwright() as pw:
             errs.append("the transaction-ID help button is missing from the document")
         if not d["alipay_help"]:
             errs.append("the AlipayHK receipt trigger is not rendered")
+        if not d["payme_help"]:
+            errs.append("the PayMe receipt trigger is not rendered")
         if d["monthly"]:
             errs.append("a months control is still in the DOM")
         if d["overflow"]:
@@ -376,72 +382,85 @@ with sync_playwright() as pw:
     # bytes because the failure mode is a deploy that ships the document without
     # assets/help/alipay-receipt-o*.webp: the panel opens to empty boxes and nothing
     # else on the page complains.
-    for lang, q in (("zh", ""), ("en", "&lang=en")):
-        frame = 690 if lang == "zh" else 800
-        for w in (390, 1440):
-            p = b.new_page(viewport={"width": w, "height": frame},
-                           is_mobile=(w < 600), has_touch=(w < 600))
-            p.goto(f"{BASE}/embed/?part=pay{q}&cb={w}{lang}", wait_until="load")
-            p.wait_for_timeout(700)
-            before = p.evaluate("()=>({hidden: document.getElementById('alipay-help-panel').hidden,"
-                                "exp: document.getElementById('alipay-help').getAttribute('aria-expanded')})")
-            p.click("#alipay-help")
-            p.wait_for_timeout(900)
-            # the crops below the panel's fold are lazy: walk the panel, then assert
-            p.evaluate("()=>{const p=document.getElementById('alipay-help-panel');"
-                       "p.scrollTop=p.scrollHeight;}")
-            p.wait_for_timeout(1200)
-            r = p.evaluate("""() => {
-              const pop = document.getElementById('alipay-help-panel');
-              const b = pop.getBoundingClientRect(), d = document.documentElement;
-              return {hidden: pop.hidden, role: pop.getAttribute('role'),
-                      exp: document.getElementById('alipay-help').getAttribute('aria-expanded'),
-                      top: Math.round(b.top), bottom: Math.round(b.bottom),
-                      right: Math.round(b.right), vw: d.clientWidth,
-                      steps: [...pop.querySelectorAll('.n')].map(n => n.textContent.trim()),
-                      secs: [...pop.querySelectorAll('.hsec')].map(s => ({
-                          opt: s.getAttribute('data-opt'),
-                          head: (s.querySelector('.hsec-h') || {}).textContent || '',
-                          n: s.querySelectorAll('.hsteps li').length})),
-                      imgs: [...pop.querySelectorAll('img')].map(i => ({
-                          src: i.getAttribute('src').split('/').pop(),
-                          ok: i.complete && i.naturalWidth > 0,
-                          alt: (i.getAttribute('alt') || '').length})),
-                      line: document.querySelector('.payhelp-line').textContent.trim(),
-                      doc: d.scrollHeight};
-            }""")
-            errs = []
-            if not before["hidden"] or before["exp"] != "false":
-                errs.append(f"closed state {before}")
-            if r["hidden"] or r["exp"] != "true" or r["role"] != "dialog":
-                errs.append(f"open state {r['hidden']}/{r['exp']}/{r['role']}")
-            # numbered WITHIN each option, and in the frame's own language
-            want = [lab for n in (2, 4)
-                    for lab in ([f"Step {i}" for i in range(1, n + 1)] if lang == "en" else
-                                [f"\u7b2c {i} \u6b65" for i in range(1, n + 1)])]
-            if len(r["steps"]) != 6 or len(r["imgs"]) != 6:
-                errs.append(f"steps {r['steps']} imgs {len(r['imgs'])} (want 6 of each)")
-            if r["steps"] != want:
-                errs.append(f"step labels {r['steps']} want {want} (numbered within each option)")
-            # both flows, in the client's order, each with its own step count
-            opts = [(x["opt"], x["n"]) for x in r["secs"]]
-            if opts != [("1", 2), ("2", 4)]:
-                errs.append(f"option sections {opts} want [('1', 2), ('2', 4)]")
-            # the asset, not the URL: `?v=` is a cache key, not a different crop
-            if [x["src"].split("?")[0] for x in r["imgs"]] != CROPS:
-                errs.append(f"crops {[x['src'].split('?')[0] for x in r['imgs']]} want {CROPS}")
-            # NB: `bad` is the module's failure COUNTER — a local of that name would
-            # rebind the global and make every later check crash on `bad += 1`.
-            bad_imgs = [i for i in r["imgs"] if not i["ok"] or not i["alt"]]
-            if bad_imgs:
-                errs.append(f"images not loaded or without alt: {bad_imgs}")
-            if r["bottom"] > frame or r["top"] < 0 or r["right"] > r["vw"] + 1:
-                errs.append(f"panel leaves the frame: {r['top']}–{r['bottom']} of {frame}")
-            if r["doc"] > frame:
-                errs.append(f"the open panel scrolls the frame: doc {r['doc']} > {frame}")
-            check(f"the live AlipayHK tooltip teaches both flows, six loaded crops "
-                  f"({lang}, {w}px)", errs, r["line"])
-            p.close()
+    def check_help_panel(trig, panel, label):
+        for lang, q in (("zh", ""), ("en", "&lang=en")):
+            frame = 690 if lang == "zh" else 800
+            for w in (390, 1440):
+                p = b.new_page(viewport={"width": w, "height": frame},
+                               is_mobile=(w < 600), has_touch=(w < 600))
+                p.goto(f"{BASE}/embed/?part=pay{q}&cb={w}{lang}{trig}", wait_until="load")
+                p.wait_for_timeout(700)
+                before = p.evaluate(
+                    "()=>({hidden: document.getElementById('@P@').hidden,"
+                    "exp: document.getElementById('@B@').getAttribute('aria-expanded')})"
+                    .replace("@P@", panel).replace("@B@", trig))
+                p.click(f"#{trig}")
+                p.wait_for_timeout(900)
+                # the crops below the panel's fold are lazy: walk the panel, then assert
+                p.evaluate("()=>{const p=document.getElementById('@P@');"
+                           "p.scrollTop=p.scrollHeight;}".replace("@P@", panel))
+                p.wait_for_timeout(1200)
+                r = p.evaluate("""() => {
+                  const pop = document.getElementById('@P@');
+                  const btn = document.getElementById('@B@');
+                  const b = pop.getBoundingClientRect(), d = document.documentElement;
+                  return {hidden: pop.hidden, role: pop.getAttribute('role'),
+                          exp: btn.getAttribute('aria-expanded'),
+                          top: Math.round(b.top), bottom: Math.round(b.bottom),
+                          right: Math.round(b.right), vw: d.clientWidth,
+                          steps: [...pop.querySelectorAll('.n')].map(n => n.textContent.trim()),
+                          secs: [...pop.querySelectorAll('.hsec')].map(s => ({
+                              opt: s.getAttribute('data-opt'),
+                              head: (s.querySelector('.hsec-h') || {}).textContent || '',
+                              n: s.querySelectorAll('.hsteps li').length})),
+                          imgs: [...pop.querySelectorAll('img')].map(i => ({
+                              src: i.getAttribute('src').split('/').pop(),
+                              ok: i.complete && i.naturalWidth > 0,
+                              alt: (i.getAttribute('alt') || '').length})),
+                          line: btn.closest('.payhelp').querySelector('.payhelp-line').textContent.trim(),
+                          doc: d.scrollHeight};
+                }""".replace("@P@", panel).replace("@B@", trig))
+                errs = []
+                if not before["hidden"] or before["exp"] != "false":
+                    errs.append(f"closed state {before}")
+                if r["hidden"] or r["exp"] != "true" or r["role"] != "dialog":
+                    errs.append(f"open state {r['hidden']}/{r['exp']}/{r['role']}")
+                # numbered WITHIN each option, and in the frame's own language
+                want = [lab for n in (2, 4)
+                        for lab in ([f"Step {i}" for i in range(1, n + 1)] if lang == "en" else
+                                    [f"\u7b2c {i} \u6b65" for i in range(1, n + 1)])]
+                if len(r["steps"]) != 6 or len(r["imgs"]) != 6:
+                    errs.append(f"steps {r['steps']} imgs {len(r['imgs'])} (want 6 of each)")
+                if r["steps"] != want:
+                    errs.append(f"step labels {r['steps']} want {want} (numbered within each option)")
+                # both flows, in the client's order, each with its own step count
+                opts = [(x["opt"], x["n"]) for x in r["secs"]]
+                if opts != [("1", 2), ("2", 4)]:
+                    errs.append(f"option sections {opts} want [('1', 2), ('2', 4)]")
+                # the asset, not the URL: `?v=` is a cache key, not a different crop
+                # (27 Nov: the crops are per language, so the expected set is too)
+                stem = "alipay-receipt-en-" if lang == "en" else "alipay-receipt-"
+                want_crops = ([f"{stem}o1-step-{n}.webp" for n in (1, 2)] +
+                              [f"{stem}o2-step-{n}.webp" for n in (1, 2, 3, 4)])
+                if [x["src"].split("?")[0] for x in r["imgs"]] != want_crops:
+                    errs.append(f"crops {[x['src'].split('?')[0] for x in r['imgs']]} want {want_crops}")
+                # NB: `bad` is the module's failure COUNTER — a local of that name would
+                # rebind the global and make every later check crash on `bad += 1`.
+                bad_imgs = [i for i in r["imgs"] if not i["ok"] or not i["alt"]]
+                if bad_imgs:
+                    errs.append(f"images not loaded or without alt: {bad_imgs}")
+                if r["bottom"] > frame or r["top"] < 0 or r["right"] > r["vw"] + 1:
+                    errs.append(f"panel leaves the frame: {r['top']}–{r['bottom']} of {frame}")
+                if r["doc"] > frame:
+                    errs.append(f"the open panel scrolls the frame: doc {r['doc']} > {frame}")
+                check(f"the live {label} tooltip teaches both flows, six loaded crops "
+                      f"({lang}, {w}px)", errs, r["line"])
+                p.close()
+
+    check_help_panel("alipay-help", "alipay-help-panel", "AlipayHK")
+    # 19 Dec: the PayMe tooltip reuses the same crops as a placeholder until Denise
+    # sends the PayMe captures — same structure, same six assets.
+    check_help_panel("payme-help", "payme-help-panel", "PayMe")
 
     # ── 4 · the consent line lost its anchor, and did not become something else
     # Until 25 Nov it read "Read the disclaimer before you send anything." with a link

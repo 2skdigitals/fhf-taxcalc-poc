@@ -274,21 +274,21 @@ with sync_playwright() as pw:
         target: el.getAttribute('target') || '', rel: el.getAttribute('rel') || '',
         shown: el.offsetParent !== null,
         text: el.textContent.replace(/\\s+/g, ' ').trim()}))""")
-    # Four links, TWO rails: the mobile rows and the desktop tiles are the same two
-    # destinations in mutually exclusive arrangements (Option B, 24 Nov — the
-    # AlipayHK tile became a link, because the whole tile is now clickable).
+    # Six links, THREE rails: the mobile rows and the desktop tiles carry the same
+    # three destinations in mutually exclusive arrangements (Option B, 24 Nov; PayMe
+    # returned as the third rail on 19 Dec).
     kinds = sorted({r["rail"] for r in rails})
-    check("two payment rails present — one link per rail in each arrangement",
-          [] if (kinds == ["alipay", "card"] and len(rails) == 4) else [str(rails)])
+    check("three payment rails present — one link per rail in each arrangement",
+          [] if (kinds == ["alipay", "card", "payme"] and len(rails) == 6) else [str(rails)])
     bad_tag = [r for r in rails if r["tag"] != "A"]
     check("every rail is a link, not a dead button", [] if not bad_tag else [str(bad_tag)])
-    # Two kinds of destination are legitimate now: the charity's own pages, and the
-    # one live wallet endpoint decoded from the code they publish (19 Nov). PayMe was
-    # dropped on 21 Nov, so its host is no longer an allow-listed destination — if it
-    # ever comes back it comes back through this list, deliberately.
-    ALLOWED = ("https://www.hollows.org/", "https://render.alipay.hk/")
+    # Three kinds of destination are legitimate now: the charity's own pages, and the
+    # two live wallet endpoints decoded from the codes they publish (AlipayHK 19 Nov,
+    # PayMe 19 Dec).
+    ALLOWED = ("https://www.hollows.org/", "https://render.alipay.hk/",
+               "https://qr.payme.hsbc.com.hk/")
     bad_href = [r for r in rails if not r["href"].startswith(ALLOWED)]
-    check("every rail points at hollows.org or the decoded wallet endpoint",
+    check("every rail points at hollows.org or a decoded wallet endpoint",
           [] if not bad_href else [str(bad_href)])
     pays = {}
     for r in rails:
@@ -296,58 +296,68 @@ with sync_playwright() as pw:
     check("AlipayHK carries the endpoint decoded from the published QR code",
           [] if all(h.startswith("https://render.alipay.hk/") for h in pays.get("alipay", []))
           else [str(pays)])
+    check("PayMe carries the endpoint decoded from its payment QR code",
+          [] if pays.get("payme") == {"https://qr.payme.hsbc.com.hk/2/J9idwVdAVdVPhjocykRTAB"}
+          else [str(pays.get("payme"))])
     # The desktop arrangement is the other half of the same block: Option B sizes
-    # each tile by its function — the QR tile is wide (the code has to be big
-    # enough to scan), the card tile is compact. Assert the structure, the asset
+    # each tile by its function — the QR tiles are wide (the code has to be big
+    # enough to scan), the card tile is compact. Assert the structure, the assets
     # and the asymmetry, not a remembered pixel width.
     grid = f.evaluate("""() => {
         const g = document.querySelector('.paygrid');
         const tiles = [...g.children].filter(c => getComputedStyle(c).display !== 'none');
-        const qr = g.querySelector('img');
+        const qrs = [...g.querySelectorAll('.tile-qr')];
         return {n: tiles.length,
                 imgs: tiles.filter(t => t.querySelector('img')).length,
                 rails: tiles.map(t => t.querySelector('[data-rail]')?.dataset.rail || ''),
                 w: tiles.map(t => Math.round(t.getBoundingClientRect().width)),
                 h: tiles.map(t => Math.round(t.getBoundingClientRect().height)),
-                srcs: [...g.querySelectorAll('img')].map(i => i.getAttribute('src')),
-                qrBox: qr ? [Math.round(qr.getBoundingClientRect().width),
-                             Math.round(qr.getBoundingClientRect().height)] : null};
+                srcs: [...g.querySelectorAll('.tile-qr')].map(i => i.getAttribute('src')),
+                qrBoxes: qrs.map(q => [Math.round(q.getBoundingClientRect().width),
+                                       Math.round(q.getBoundingClientRect().height)])};
     }""")
-    check("the desktop pair is a wide AlipayHK tile and a compact card tile",
-          [] if (grid["n"] == 2 and grid["imgs"] == 1 and grid["rails"] == ["alipay", "card"]
-                 and grid["w"][0] > grid["w"][1] and len(set(grid["h"])) == 1) else [str(grid)])
-    check("the desktop tile renders the tight QR crop, at least 160px",
-          [] if (grid["srcs"] and grid["srcs"][0].endswith("/assets/logos/alipayhk-qr.png")
-                 and min(grid["qrBox"]) >= 160) else [str(grid)])
+    check("the desktop row is two wide QR tiles and a compact card tile",
+          [] if (grid["n"] == 3 and grid["imgs"] == 2 and grid["rails"] == ["alipay", "payme", "card"]
+                 and grid["w"][0] == grid["w"][1] and grid["w"][0] > grid["w"][2]
+                 and len(set(grid["h"])) == 1) else [str(grid)])
+    check("both desktop tiles render the tight QR crops, at least 160px",
+          [] if (len(grid["srcs"]) == 2
+                 and grid["srcs"][0].endswith("/assets/logos/alipayhk-qr.png")
+                 and grid["srcs"][1].endswith("/assets/logos/payme-qr.png")
+                 and grid["qrBoxes"] and all(min(b) >= 160 for b in grid["qrBoxes"])) else [str(grid)])
 
     # A QR that renders but does not DECODE is the failure this pass exists to fix:
     # the old 450x350 card put the code at ~90px, which no detector reads. So
     # screenshot the rendered element and decode it — the only check that can fail
-    # for the right reason.
+    # for the right reason. Both wallet tiles are decoded.
     import io
     from PIL import Image
-    shot = f.query_selector(".tile-qr").screenshot()
-    arr = np.array(Image.open(io.BytesIO(shot)).convert("L"))
-    decoded = ""
-    for scale in (1, 2, 3):
-        big = cv2.resize(arr, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
-        decoded, _pts, _ = cv2.QRCodeDetector().detectAndDecode(big)
-        if decoded:
-            break
-    check("the QR rendered in the desktop tile decodes to the live donation endpoint",
-          [] if decoded.startswith("https://render.alipay.hk/") else
-          [f"decoded={decoded[:60]!r} from a {arr.shape[1]}x{arr.shape[0]}px screenshot"])
-    # The whole point of this pass: the rail that was dropped leaves nothing behind.
-    hard = f.evaluate("""() => {
+    for idx, want in ((0, "https://render.alipay.hk/"),
+                      (1, "https://qr.payme.hsbc.com.hk/")):
+        shot = f.query_selector_all(".tile-qr")[idx].screenshot()
+        arr = np.array(Image.open(io.BytesIO(shot)).convert("L"))
+        decoded = ""
+        for scale in (1, 2, 3):
+            big = cv2.resize(arr, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
+            decoded, _pts, _ = cv2.QRCodeDetector().detectAndDecode(big)
+            if decoded:
+                break
+        check(f"the QR rendered in desktop tile {idx + 1} decodes to its live donation endpoint",
+              [] if decoded.startswith(want) else
+              [f"decoded={decoded[:60]!r} from a {arr.shape[1]}x{arr.shape[0]}px screenshot"])
+    # 19 Dec: PayMe is back as the third rail — name, asset and rail value present,
+    # and its receipt tooltip is wired to the same disclosure pattern.
+    back = f.evaluate("""() => {
         const t = document.getElementById('payment').textContent;
         const srcs = [...document.images].map(i => i.getAttribute('src') || '');
-        return {text: /payme/i.test(t.replace(/payment/gi, '')),
+        return {text: /PayMe/.test(t.replace(/payment/gi, '')),
                 imgs: srcs.filter(s => /payme/i.test(s.replace(/payment/gi, ''))),
-                rail: [...document.querySelectorAll('[data-rail]')].map(e => e.dataset.rail)};
+                rail: [...document.querySelectorAll('[data-rail]')].map(e => e.dataset.rail),
+                tile: !!document.getElementById('payme-help')};
     }""")
-    check("no PayMe copy, image or rail value survives in the payment block",
-          [] if (not hard["text"] and not hard["imgs"]
-                 and not [r for r in hard["rail"] if r.startswith("payme")]) else [str(hard)])
+    check("PayMe copy, QR asset, rail value and receipt trigger are in the payment block",
+          [] if (back["text"] and len(back["imgs"]) >= 1
+                 and back["rail"].count("payme") >= 2 and back["tile"]) else [str(back)])
     bad_top = [r for r in rails if r["target"] != "_top"]
     check("every rail escapes the frame (target=_top)", [] if not bad_top else [str(bad_top)])
     body = f.evaluate("() => document.body.innerText")
@@ -391,7 +401,14 @@ with sync_playwright() as pw:
     # 24 Nov 2026 (Option B payment pair): the payment block got SHORTER on a desktop
     # (613/641 at 1024px instead of 649/677) and its phones are untouched, so these
     # numbers do not move — 690 and 2225 still clear the real peak, which is at 320px.
-    BUDGET = {"calc": 1495, "input": 880, "result": 725, "pay": 505, "receipt": 60, "all": 2010}
+    # 19 Dec 2026 (PayMe returns as the third rail): the payment block gains a
+    # second wallet row on a phone (+~55..96px) and a second QR tile on a desktop.
+    # Peaks: pay 538/567 @900 (was 443/472), all 2037 @944 / 2208 @320.
+    # `pay` is re-declared back to the 23 Nov issue — 690 zh / 800 en — because
+    # the OPEN help panels are sized against the frame the client sets and both
+    # (AlipayHK and the PayMe one below it) fit 690/800 at every width; `all`
+    # moves 2010 / 2130 → 2100 / 2275 (peak + 63..67px slack).
+    BUDGET = {"calc": 1495, "input": 880, "result": 725, "pay": 690, "receipt": 60, "all": 2100}
     # PHASE1 mirrors the constant in embed/index.html. While it is true, section 5
     # renders nothing: `?part=receipt` is an empty placeholder (a CMS component may
     # still point at it and a frame must never render a form that cannot submit) and
@@ -832,6 +849,12 @@ with sync_playwright() as pw:
     for lang_q, frame_h in (("", 690), ("&lang=en", 800)):
         popover_case("the AlipayHK receipt tooltip", None,
                      f"{BASE}/embed/?part=pay{lang_q}", "alipay-help", "alipay-help-panel",
+                     (2, 4), frame_h, lang_q, assets=alipay_crops(bool(lang_q)))
+        # 19 Dec: the PayMe receipt tooltip. Denise's PayMe screenshots arrive later,
+        # so the panel reuses the AlipayHK crop set as a placeholder (its intro/outro
+        # say so) — the structure, dialog contract and step counts are real.
+        popover_case("the PayMe receipt tooltip (AlipayHK crops as placeholder)", None,
+                     f"{BASE}/embed/?part=pay{lang_q}", "payme-help", "payme-help-panel",
                      (2, 4), frame_h, lang_q, assets=alipay_crops(bool(lang_q)))
     # phase 2 — the payment-reference popover, forced visible at its own declaration
     for lang_q, frame_h in (("", 745), ("&lang=en", 855)):

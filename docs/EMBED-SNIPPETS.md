@@ -1,11 +1,17 @@
 # Embed snippets — one iframe per language
 
+> **19 Dec 2026 — PayMe returns as the third rail (preview build).** Staging for review:
+> `https://2skdigitals.github.io/fhf-taxcalc-poc/staging/embed/` (zh) and `…/staging/embed/?lang=en` (en).
+> The production paths below still serve the 25 Nov build until the client promotes this one; when they do,
+> the heights become **2100** (zh) / **2275** (en) — the payment block now carries two QR tiles and two
+> receipt tooltips, and the payment block's own frame is 690 / 800.
+
 **NEW URLS (27 Nov 2026) — two individual paths, no campaign name in the address:**
 
 | Page | src | Height |
 |---|---|---|
-| Chinese | `https://2skdigitals.github.io/fh-taxcalculator-zh/` | 2010 |
-| English | `https://2skdigitals.github.io/fh-taxcalculator-en/` | 2130 |
+| Chinese | `https://2skdigitals.github.io/fh-taxcalculator-zh/` | 2100 |
+| English | `https://2skdigitals.github.io/fh-taxcalculator-en/` | 2275 |
 
 Both verified live (390px, tooltip open, images decode, calculator computes). The
 language is the path, not a query parameter, so nothing else has to be appended.
@@ -30,7 +36,7 @@ Already correct today. No change needed. For reference:
 <iframe
   src="https://2skdigitals.github.io/fh-taxcalculator-zh/"
   title="慈善捐款扣稅計算機"
-  style="border:0;width:100%;height:2010px;display:block"
+  style="border:0;width:100%;height:2100px;display:block"
   loading="lazy"></iframe>
 ```
 
@@ -43,7 +49,7 @@ this **one**:
 <iframe
   src="https://2skdigitals.github.io/fh-taxcalculator-en/"
   title="Tax deduction calculator"
-  style="border:0;width:100%;height:2130px;display:block"
+  style="border:0;width:100%;height:2275px;display:block"
   loading="lazy"></iframe>
 ```
 
@@ -53,8 +59,8 @@ this **one**:
 
 | Frame | Height to set | Measured content |
 |---|---|---|
-| Chinese, calculator → payment | **2010** | 1942 |
-| English, calculator → payment | **2130** | 2062 |
+| Chinese, calculator → payment | **2100** | 2037 |
+| English, calculator → payment | **2275** | 2208 |
 
 Both sizes carry slack, so nothing clips if a string wraps differently at their column width. **These numbers
 are current as of 25 Nov 2026**, measured by `qa/sweep_heights.py` after the disclaimer left the widget for the
@@ -72,5 +78,5 @@ Chinese at its peak: set the column for the language you are embedding, never re
 - Two fewer iframes to size, lazy-load and keep in step when a block's copy changes.
 
 The three-part split remains available if they ever want the blocks separated again: `?part=calc`, `?part=pay`,
-`?part=receipt`, with heights 1495 / 505 / 60 (zh) and 1610 / 535 / 60 (en) — the receipt block is 745 / 855
+`?part=receipt`, with heights 1495 / 690 / 60 (zh) and 1610 / 800 / 60 (en) — the receipt block is 745 / 855
 when it returns in phase 2.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5.0">
 <meta name="robots" content="noindex, nofollow">
-<title>慈善捐款扣稅計算機 — POC</title>
+<title>慈善捐款扣稅計算機</title>
 <link rel="icon" href="data:,">
 <style>
 /* ─────────────────────────────────────────────────────────────
@@ -319,12 +319,13 @@ details.q li{margin:3px 0}
 .rails{display:grid;border-top:var(--rule);margin-top:var(--s5)}
 /* the payment pair: one source of truth for the grid width, the gap between the
    two tiles, and the width of the tile that carries the code */
-:root{--pairw:760px;--pairgap:24px}
+:root{--pairw:860px;--pairgap:24px}
 /* ── payment: two tiles on a desktop, tap-through rows on a phone ──────────────
    A donor cannot scan the screen they are reading, so the two arrangements are
    mutually exclusive rather than progressive. Breakpoint 720px: below it every
    real phone and every narrow CMS column gets the rows. */
 .rails a.r-alipay{border-left:3px solid #1677FF;padding-left:14px}
+.rails a.r-payme{border-left:3px solid #E2001A;padding-left:14px}
 .rails a.r-card{border-left:3px solid var(--navy);padding-left:14px}
 /* Below 720px the desktop tiles collapse to the one thing a phone needs from
    them — the AlipayHK receipt line, which keeps its exact place between the two
@@ -333,7 +334,13 @@ details.q li{margin:3px 0}
    copy on this block changes, and `qa/shot_pay_desktop_20261124.py` proves it
    by pixel-diffing the 390px block before and after. */
 @media (max-width:719.98px){
-  .paygrid{display:block}
+  .rails{display:flex;flex-direction:column}
+  .paygrid{display:contents}
+  /* 19 Dec: each wallet row is followed by its own receipt note, so the
+     order is explicit — the grid children become flex items (display:contents) */
+  .r-alipay{order:1}.tile-q-alipay{order:2}
+  .r-payme{order:3}.tile-q-payme{order:4}
+  .r-card{order:5}
   .tile-a > *:not(.tile-a-txt),.tile-a-txt > *:not(.payhelp),.tile-b{display:none}
 }
 @media (min-width:720px){
@@ -382,6 +389,28 @@ details.q li{margin:3px 0}
      squeezing the note into one word a line. */
 }
 @media (min-width:720px) and (max-width:899px){
+  .tile-a{gap:var(--s5);padding:18px}
+  .tile-a .tile-qr{width:160px;height:160px}
+  .tile-b{padding:18px}
+}
+/* 19 Dec: PayMe returns as a third rail. Below 1100px the two QR tiles share a
+   row and the card tile spans the row beneath; from 1100px the pair becomes a
+   three-tile row inside a wider pair (1160px). */
+@media (min-width:720px) and (max-width:1099.98px){
+  .paygrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  /* the card tile spans the row beneath the two QR tiles as ONE compact row
+     (glyph | name | destination) — stacked vertically it would add ~200px to a
+     block whose declared height is sized by the phone */
+  .tile-b{grid-column:1 / -1;flex-direction:row;align-items:center;gap:var(--s5);padding:18px 22px}
+  .tile-b .tile-glyph svg{width:46px;height:33px}
+  .tile-b .tile-link{margin-top:0}
+  .tile-b .tile-foot{margin:0 0 0 auto;padding-top:0;border-top:0;gap:12px}
+}
+@media (min-width:1100px){
+  :root{--pairw:1160px}
+  .paygrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,1fr)}
+}
+@media (min-width:1100px) and (max-width:1279.98px){
   .tile-a{gap:var(--s5);padding:18px}
   .tile-a .tile-qr{width:160px;height:160px}
   .tile-b{padding:18px}
@@ -523,6 +552,7 @@ details.q li{margin:3px 0}
    or shadow. */
 .payhelp{position:relative;padding:11px 0 12px 14px}
 .rails .payhelp{border-left:3px solid #1677FF}
+.rails .payhelp-payme{border-left-color:#E2001A}
 .payhelp-line{display:flex;align-items:center;gap:0;margin:0;
               font-size:var(--t-cap);line-height:1.55;color:var(--muted)}
 .payhelp .helpbtn{margin:-13px -12px -13px -3px}
@@ -535,11 +565,18 @@ details.q li{margin:3px 0}
    space above it is the space that exists. Its bottom is pinned to the trigger,
    so it can never leave the frame at the bottom; the height cap keeps its top
    inside the frame too, and the steps scroll inside the panel. */
-#payhelp .helppop{max-height:clamp(200px,calc(100vh - 300px),340px)}
+#payhelp .helppop,#payhelp-payme .helppop{max-height:clamp(200px,calc(100vh - 300px),340px)}
+/* the PayMe trigger is the SECOND rail on a phone, ~60px lower than the AlipayHK
+   one, so the same cap ends past the declared payment frame (690zh / 800en).
+   Bound it by the space that is actually left below it on a narrow frame. */
+#payhelp-payme .helppop{max-height:clamp(180px,calc(100vh - 490px),340px)}
 @media(min-width:641px){
   /* left-anchored, not right: this trigger lives at the left edge of the
      payment block, so a right-anchored panel would open away from it */
   #payhelp .helppop{left:0;right:auto}
+  /* the PayMe trigger sits in the middle tile: opening leftwards keeps the
+     panel inside a 720px frame, where a left-anchored 420px panel would not */
+  #payhelp-payme .helppop{left:auto;right:0}
 }
 @media(min-width:720px){
   .rails{display:block;border-top:0;margin-top:0}
@@ -553,6 +590,7 @@ details.q li{margin:3px 0}
   .payhelp{padding:0;margin-top:var(--s3);position:relative;z-index:2}
   .payhelp-dot{display:inline-block;width:6px;height:6px;border-radius:50%;
                background:#1677FF;margin-right:6px;vertical-align:middle}
+  .payhelp-payme .payhelp-dot{background:#E2001A}
   /* text and button on one row: the text may wrap, the button stays beside it
      rather than being pushed to the column's right edge */
   .payhelp-line{display:block;max-width:none;color:var(--ink-2)}
@@ -564,11 +602,13 @@ details.q li{margin:3px 0}
      disclaimer), capped so its bottom always lands inside the declared height,
      at a width that clears the right edge at 720px. Measured in
      `qa/probe_panel_fit.py` at 320–1440px, both languages. */
-  #payhelp .helppop{top:0;bottom:auto;left:0;right:auto;
+  #payhelp .helppop,#payhelp-payme .helppop{top:0;bottom:auto;
                     width:min(420px,calc(100vw - 32px));max-width:420px;
                     /* a floor, because a host frame shorter than 340px would make
                        the subtraction negative and collapse the panel to nothing */
                     max-height:clamp(240px,calc(100vh - 340px),380px)}
+  #payhelp .helppop{left:0;right:auto}
+  #payhelp-payme .helppop{left:auto;right:0}
 }
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;
@@ -760,7 +800,7 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
   <!-- ── 3 · how you give ──────────────────────────────────────── -->
   <section class="panel" id="payment" aria-labelledby="s3h">
     <div class="step"><span class="step-n" aria-hidden="true">4</span><h2 id="s3h" data-i18n="s3.h">How you give</h2></div>
-    <p class="lede" data-i18n="s3.lede">Scan the code with your phone, or open the app on this device.</p>
+    <p class="lede" data-i18n="s3.lede">Scan the PayMe or AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.</p>
 
 
     <!-- Mobile: no QR (you cannot scan your own screen) — each row opens the payment
@@ -770,6 +810,11 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       <a href="https://render.alipay.hk/p/s/hkwallet/landing?scheme=alipayhk%3A%2F%2Fplatformapi%2Fstartapp%3FappId%3D20000067%26url%3Dhttps%253A%252F%252Fcod.run%252Fzf950015iae7uhyx" target="_top" rel="noopener" data-rail="alipay" class="r-alipay">
         <span class="nm">AlipayHK</span>
         <span class="sub" data-i18n="s3.alipay.sub">Open AlipayHK and give</span>
+        <span class="go" aria-hidden="true">↗</span>
+      </a>
+      <a href="https://qr.payme.hsbc.com.hk/2/J9idwVdAVdVPhjocykRTAB" target="_top" rel="noopener" data-rail="payme" class="r-payme">
+        <span class="nm">PayMe</span>
+        <span class="sub" data-i18n="s3.payme.sub">Open PayMe and give</span>
         <span class="go" aria-hidden="true">↗</span>
       </a>
 
@@ -783,7 +828,7 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
            inside 119px of white a side, which at 190px rendered a ~90px code no
            scanner decodes. Same code, same destination, bigger on screen. -->
       <div class="paygrid">
-        <div class="tile tile-a">
+        <div class="tile tile-a tile-q tile-q-alipay">
           <img class="tile-qr" loading="eager" src="../assets/logos/alipayhk-qr.png" width="264" height="264"
                alt="AlipayHK donation QR code for The Fred Hollows Foundation" data-i18n-alt="s3.qr.alt.alipay">
           <div class="tile-a-txt">
@@ -895,6 +940,115 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
                 </div>
 
                 <p class="houtro" data-i18n="s3.rcpt.outro">The app is shown in Chinese; the buttons sit in the same place on your screen.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- PayMe returns as a third rail (19 Dec 2026): same tile shape as
+             AlipayHK — the tight 264px crop of the PayMe donation QR (the code
+             decodes to qr.payme.hsbc.com.hk), the name and the scan line, plus
+             the receipt note and its popover. -->
+        <div class="tile tile-a tile-q tile-q-payme">
+          <img class="tile-qr" loading="eager" src="../assets/logos/payme-qr.png" width="264" height="264"
+               alt="PayMe donation QR code for The Fred Hollows Foundation" data-i18n-alt="s3.qr.alt.payme">
+          <div class="tile-a-txt">
+            <a class="tile-link" href="https://qr.payme.hsbc.com.hk/2/J9idwVdAVdVPhjocykRTAB" target="_top" rel="noopener" data-rail="payme">
+              <b class="tile-nm">PayMe</b>
+            </a>
+            <span class="tile-sub" data-i18n="s3.scan">Scan with your phone</span>
+            <!-- PayMe receipt route (19 Dec 2026). Same disclosure as the AlipayHK
+                 note — .helpbtn + .helppop, aria-expanded, role="dialog", Escape
+                 closes, focus returns — cloned with PayMe ids so the one
+                 [data-help] loop wires both. Denise's PayMe receipt screenshots
+                 arrive later: the steps reuse the AlipayHK crops and sentences as
+                 a placeholder, and the intro/outro say so. -->
+            <div class="payhelp payhelp-payme" id="payhelp-payme">
+              <p class="payhelp-line">
+                <span class="payhelp-dot" aria-hidden="true"></span>
+                <span data-i18n="s3.receipt.line.payme">Need a receipt? Apply inside PayMe.</span>
+                <button type="button" class="helpbtn" id="payme-help" aria-expanded="false"
+                        aria-controls="payme-help-panel" data-help="payme-help-panel"
+                        data-i18n-aria="s3.receipt.btn.payme">
+                  <span class="i" aria-hidden="true">?</span>
+                </button>
+              </p>
+
+              <div class="helppop" id="payme-help-panel" role="dialog"
+                   aria-labelledby="payme-help-title" hidden>
+                <button type="button" class="hclose" data-help-close
+                        aria-label="Close" data-i18n-aria="s3.rcpt.close">&#10005;</button>
+                <h3 id="payme-help-title" data-i18n="s3.rcpt.payme.title">Getting a receipt from PayMe</h3>
+                <p data-i18n="s3.rcpt.payme.intro">AlipayHK steps and screens are shown for now; PayMe captures will follow.</p>
+
+                <div class="hsec" data-opt="1" role="group" aria-labelledby="payme-o1-h">
+                  <h4 class="hsec-h" id="payme-o1-h" data-i18n="s3.rcpt.o1head">Option 1 — when you donate</h4>
+                  <p class="hsec-sub" data-i18n="s3.rcpt.o1sub">Request a donation receipt and enter your personal details when donating.</p>
+                  <ol class="hsteps">
+                    <li>
+                      <span class="n" data-i18n="s3.rcpt.o1.s1t">Step 1</span>
+                      <img loading="eager" src="../assets/help/alipay-receipt-o1-step-1.webp?v=20261124b" width="320" height="213"
+                           alt="AlipayHK donation detail screen: the charity, the suggested amounts and, at the foot, the unticked 「需要收據」 box" data-i18n-alt="s3.rcpt.o1.alt1"
+                           data-src-zh="../assets/help/alipay-receipt-o1-step-1.webp?v=20261124b" data-wh-zh="320x213"
+                           data-src-en="../assets/help/alipay-receipt-en-o1-step-1.webp?v=20261127" data-wh-en="320x92">
+                      <p data-i18n="s3.rcpt.o1.s1">Tick 「需要收據」 (need a receipt) under the amount.</p>
+                    </li>
+
+                    <li>
+                      <span class="n" data-i18n="s3.rcpt.o1.s2t">Step 2</span>
+                      <img loading="lazy" src="../assets/help/alipay-receipt-o1-step-2.webp?v=20261124b" width="320" height="452"
+                           alt="The same screen with 「需要收據」 ticked and the 「捐款人資料」 form open below it: name in English, email, phone and address" data-i18n-alt="s3.rcpt.o1.alt2"
+                           data-src-zh="../assets/help/alipay-receipt-o1-step-2.webp?v=20261124b" data-wh-zh="320x452"
+                           data-src-en="../assets/help/alipay-receipt-en-o1-step-2.webp?v=20261127" data-wh-en="320x479">
+                      <p data-i18n="s3.rcpt.o1.s2">The donor form appears — name in English, email, phone. Fill it in, then confirm the gift.</p>
+                    </li>
+
+                  </ol>
+                </div>
+
+                <div class="hsec" data-opt="2" role="group" aria-labelledby="payme-o2-h">
+                  <h4 class="hsec-h" id="payme-o2-h" data-i18n="s3.rcpt.o2head">Option 2 — after you give</h4>
+                  <p class="hsec-sub" data-i18n="s3.rcpt.o2sub">If you forgot to tick the box, you can still claim it from your donation records.</p>
+                  <ol class="hsteps">
+                    <li>
+                      <span class="n" data-i18n="s3.rcpt.o2.s1t">Step 1</span>
+                      <img loading="lazy" src="../assets/help/alipay-receipt-o2-step-1.webp?v=20261124b" width="320" height="370"
+                           alt="AlipayHK home screen with 慈善捐款 in the shortcut grid, fourth in the first row" data-i18n-alt="s3.rcpt.o2.alt1"
+                           data-src-zh="../assets/help/alipay-receipt-o2-step-1.webp?v=20261124b" data-wh-zh="320x370"
+                           data-src-en="../assets/help/alipay-receipt-en-o2-step-1.webp?v=20261127" data-wh-en="320x375">
+                      <p data-i18n="s3.rcpt.o2.s1">Open AlipayHK and go to 慈善捐款.</p>
+                    </li>
+
+                    <li>
+                      <span class="n" data-i18n="s3.rcpt.o2.s2t">Step 2</span>
+                      <img loading="lazy" src="../assets/help/alipay-receipt-o2-step-2.webp?v=20261124b" width="320" height="239"
+                           alt="The 慈善捐款 page with its menu of donation options, including the 捐款記錄 row" data-i18n-alt="s3.rcpt.o2.alt2"
+                           data-src-zh="../assets/help/alipay-receipt-o2-step-2.webp?v=20261124b" data-wh-zh="320x239"
+                           data-src-en="../assets/help/alipay-receipt-en-o2-step-2.webp?v=20261127" data-wh-en="320x253">
+                      <p data-i18n="s3.rcpt.o2.s2">Tap 我的捐款 at the bottom, then 捐款記錄.</p>
+                    </li>
+
+                    <li>
+                      <span class="n" data-i18n="s3.rcpt.o2.s3t">Step 3</span>
+                      <img loading="lazy" src="../assets/help/alipay-receipt-o2-step-3.webp?v=20261124b" width="320" height="207"
+                           alt="The 交易記錄 list showing one gift to 護瞳行動 with its date and amount" data-i18n-alt="s3.rcpt.o2.alt3"
+                           data-src-zh="../assets/help/alipay-receipt-o2-step-3.webp?v=20261124b" data-wh-zh="320x207"
+                           data-src-en="../assets/help/alipay-receipt-en-o2-step-3.webp?v=20261127" data-wh-en="320x163">
+                      <p data-i18n="s3.rcpt.o2.s3">Find the gift by the charity and the date.</p>
+                    </li>
+
+                    <li>
+                      <span class="n" data-i18n="s3.rcpt.o2.s4t">Step 4</span>
+                      <img loading="lazy" src="../assets/help/alipay-receipt-o2-step-4.webp?v=20261124b" width="320" height="88"
+                           alt="The 捐款結果 screen with the blue 申請收據 button at the foot, above the return link" data-i18n-alt="s3.rcpt.o2.alt4"
+                           data-src-zh="../assets/help/alipay-receipt-o2-step-4.webp?v=20261124b" data-wh-zh="320x88"
+                           data-src-en="../assets/help/alipay-receipt-en-o2-step-4.webp?v=20261127" data-wh-en="320x92">
+                      <p data-i18n="s3.rcpt.o2.s4">Tap 申請收據 and submit your details.</p>
+                    </li>
+
+                  </ol>
+                </div>
+
+                <p class="houtro" data-i18n="s3.rcpt.payme.outro">Screens show AlipayHK; they will be replaced with PayMe captures.</p>
               </div>
             </div>
           </div>
@@ -1119,7 +1273,14 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       "s3.h": "捐款方式",
       "s3.scan": "用手機掃描",
       "s3.qr.alt.alipay": "AlipayHK 捐款二維碼（護瞳行動）",
-      "s3.lede": "以手機掃描 AlipayHK 二維碼，或於護瞳行動網站以信用卡付款。",
+      "s3.qr.alt.payme": "PayMe 捐款二維碼（護瞳行動）",
+      "s3.payme.sub": "開啟 PayMe 完成捐款",
+      "s3.receipt.line.payme": "需要收據？可於 PayMe 內申請。",
+      "s3.receipt.btn.payme": "如何在 PayMe 內申請收據",
+      "s3.rcpt.payme.title": "在 PayMe 索取捐款收據",
+      "s3.rcpt.payme.intro": "暫用 AlipayHK 流程及截圖作示範，PayMe 截圖稍後補上。",
+      "s3.rcpt.payme.outro": "截圖為 AlipayHK 介面，待 PayMe 截圖提供後更新。",
+      "s3.lede": "以手機掃描 PayMe 或 AlipayHK 二維碼，或於護瞳行動網站以信用卡付款。",
       "s3.alipay.sub": "開啟 AlipayHK 完成捐款",
       "s3.card.nm": "信用卡",
       "s3.card.sub": "以信用卡捐款",
@@ -1273,7 +1434,14 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       "s3.h": "How you give",
       "s3.scan": "Scan with your phone",
       "s3.qr.alt.alipay": "AlipayHK donation QR code for The Fred Hollows Foundation",
-      "s3.lede": "Scan the AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.",
+      "s3.qr.alt.payme": "PayMe donation QR code for The Fred Hollows Foundation",
+      "s3.payme.sub": "Open PayMe and give",
+      "s3.receipt.line.payme": "Need a receipt? Apply inside PayMe.",
+      "s3.receipt.btn.payme": "How to apply for a receipt in PayMe",
+      "s3.rcpt.payme.title": "Getting a receipt from PayMe",
+      "s3.rcpt.payme.intro": "AlipayHK steps and screens are shown for now; PayMe captures will follow.",
+      "s3.rcpt.payme.outro": "Screens show AlipayHK; they will be replaced with PayMe captures.",
+      "s3.lede": "Scan the PayMe or AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.",
       "s3.alipay.sub": "Open AlipayHK and give",
       "s3.card.nm": "Credit card",
       "s3.card.sub": "Pay by card",

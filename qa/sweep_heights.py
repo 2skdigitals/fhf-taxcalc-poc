@@ -66,9 +66,14 @@ REPORT_WIDTHS = (320, 390, 768, 1024, 1440)
 # every block shortens — 170px at desktop widths, 317–336px at 320px where the five
 # sentences wrapped hardest. Peaks now: calc 1425/1541, input 817/875, result 660/792,
 # pay 443/472, receipt 0 (empty phase-1 frame), all 1942/2062.
+# Reissued 19 Dec 2026 (PayMe returns as the third payment rail,
+# qa/apply_payme_return_20261219.py): a second wallet row on a phone and a second
+# QR tile on a desktop. Peaks now: pay 538/567 @900, all 2037 @944 / 2208 @320.
+# `pay` goes back to the 23 Nov declaration (690 / 800) because the open help
+# panels are sized against the frame the host sets; `all` 2010 / 2130 → 2100 / 2275.
 DECLARED = {
-    "zh-HK": {"calc": 1495, "input": 880, "result": 725, "pay": 505, "receipt": 60, "all": 2010},
-    "en":    {"calc": 1610, "input": 940, "result": 860, "pay": 535, "receipt": 60, "all": 2130},
+    "zh-HK": {"calc": 1495, "input": 880, "result": 725, "pay": 690, "receipt": 60, "all": 2100},
+    "en":    {"calc": 1610, "input": 940, "result": 860, "pay": 800, "receipt": 60, "all": 2275},
 }
 
 peaks = {}

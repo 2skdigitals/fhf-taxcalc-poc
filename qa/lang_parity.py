@@ -97,6 +97,14 @@ BAK = ROOT / "embed" / "index.html.bak-pre-en-20261115"
 # information, Charity, Mine, Donation record) and quote NO Chinese app label at all —
 # the property is "the copy names what the picture shows", which is what the old
 # Chinese-label assertion was for.
+# 19 Dec (PayMe returns as the third payment rail, qa/apply_payme_return_20261219.py):
+# a PayMe row + tile + receipt tooltip in both languages — `s3.qr.alt.payme`,
+# `s3.payme.sub`, `s3.receipt.line.payme`, `s3.receipt.btn.payme`,
+# `s3.rcpt.payme.title/intro/outro`, and `s3.lede` now names PayMe and AlipayHK.
+# The tooltip's steps reuse the AlipayHK crops and sentences as a PLACEHOLDER until
+# Denise sends the PayMe captures, which is why the English build still names the
+# AlipayHK labels. DELIBERATE zh copy change (preview build for Denise's review),
+# rebased.
 # What the gate is for survives each rebase: the ZH
 # build may only change where a change was signed off, and every assertion below still
 # fails on an accidental drift.
