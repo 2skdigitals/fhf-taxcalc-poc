@@ -70,6 +70,13 @@ Measured by `qa/sweep_heights.py` at **22 widths from 320px to 1440px**, per lan
 > - The PayMe QR is `assets/logos/payme-qr.png`, the 264px tight crop of the published PayMe
 >   donation QR; it decodes to `https://qr.payme.hsbc.com.hk/2/J9idwVdAVdVPhjocykRTAB` (the same
 >   destination as the mobile PayMe row). `qa/poc_test.py` screenshots and decodes BOTH tiles.
+> - **29 Dec 2026 — the PayMe tooltip carries PayMe's own screenshot and a request button**
+>   (`qa/apply_payme_receipt_email_20261229.py`). PayMe provides only the payment confirmation
+>   screen, with the transaction code at the bottom; that screenshot is the receipt evidence.
+>   The panel now shows two 400px crops of Denise's capture (`payme-receipt-step-1/-2.webp`)
+>   and a `mailto:Hkinfo@hollows.org` button with a pre-filled subject and body (English / 繁中
+>   follow the frame's language via `data-mailto-zh` / `data-mailto-en`). Heights unchanged
+>   (`pay` 538/577 peak; `all` 2037/2228 peak, still inside 2100/2275).
 
 > **Revised 25 Nov 2026 (the disclaimer left the widget, `qa/apply_remove_disclaimer_20261125.py`).**
 > The client added a Rich Text Editor block on their own page to carry the legal disclaimer, so the widget

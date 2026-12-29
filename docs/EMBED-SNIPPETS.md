@@ -4,7 +4,8 @@
 > `https://2skdigitals.github.io/fhf-taxcalc-poc/staging/embed/` (zh) and `…/staging/embed/?lang=en` (en).
 > The production paths below still serve the 25 Nov build until the client promotes this one; when they do,
 > the heights become **2100** (zh) / **2275** (en) — the payment block now carries two QR tiles and two
-> receipt tooltips, and the payment block's own frame is 690 / 800.
+> receipt tooltips, and the payment block's own frame is 690 / 800. The PayMe tooltip (29 Dec) shows
+> PayMe's confirmation screenshot and a mailto:Hkinfo@hollows.org request button.
 
 **NEW URLS (27 Nov 2026) — two individual paths, no campaign name in the address:**
 

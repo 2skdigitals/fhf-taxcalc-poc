@@ -117,6 +117,15 @@ MUST = {
     "the PayMe QR destination": "https://qr.payme.hsbc.com.hk/2/J9idwVdAVdVPhjocykRTAB",
     "the PayMe receipt note": 'id="payhelp-payme"',
     "the PayMe help trigger": 'id="payme-help"',
+    # 29 Dec: the PayMe tooltip now carries Denise's own PayMe screenshot and an
+    # email request button (PayMe gives only the confirmation screen; the donor
+    # emails it to Hkinfo@hollows.org to get the receipt).
+    "the PayMe receipt screenshot step 1": "../assets/help/payme-receipt-step-1.webp",
+    "the PayMe receipt screenshot step 2": "../assets/help/payme-receipt-step-2.webp",
+    "the PayMe receipt email button": 'id="payme-email"',
+    "the email recipient is Hkinfo@hollows.org": "mailto:Hkinfo@hollows.org?subject=",
+    "the bilingual mailto swap": '$$("[data-mailto-zh]").forEach',
+    "the PayMe note names the email route": "Need a receipt? Email the Foundation your screenshot.",
     "the payment lede names all three rails":
         "Scan the PayMe or AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.",
     "the zh lede names PayMe": "以手機掃描 PayMe 或 AlipayHK 二維碼",
@@ -197,6 +206,9 @@ missing = [k for k, v in MUST.items() if v not in body]
 check(f"{len(MUST)} markers of this pass are in the live document", missing)
 
 MUST_NOT = {
+    # 29 Dec: the PayMe placeholder copy and the copied AlipayHK note are gone.
+    "the superseded PayMe placeholder copy": "PayMe captures will follow",
+    "the superseded PayMe note": "Need a receipt? Apply inside PayMe.",
     # 21 Nov dropped PayMe; 19 Dec returns it as the third rail, so its six old
     # absence markers are gone on purpose (the presence markers above now assert it).
     "months select": 'id="months"',
@@ -265,6 +277,12 @@ for name in CROPS:
           f"{n_img / 1024:.1f} KB")
 check(f"the twelve receipt screencaps weigh under 200 KB together",
       [] if total_kb < 200 else [f"{total_kb:.1f} KB"], f"{total_kb:.1f} KB")
+# 29 Dec: the two PayMe receipt crops (Denise's screenshot: confirmation + code)
+for name in ("payme-receipt-step-1.webp", "payme-receipt-step-2.webp"):
+    s_img, n_img = fetch_status(f"/assets/help/{name}")
+    check(f"the PayMe receipt screencap {name} is served",
+          [] if s_img == 200 and n_img > 800 else [f"status {s_img}, {n_img} bytes"],
+          f"{n_img / 1024:.1f} KB")
 # the five 400px crops are gone, and a page still pointing at one is a 404 waiting
 for gone in (1, 2, 3, 4, 5):
     s_old, _ = fetch_status(f"/assets/help/alipay-receipt-step-{gone}.webp")
@@ -382,7 +400,7 @@ with sync_playwright() as pw:
     # bytes because the failure mode is a deploy that ships the document without
     # assets/help/alipay-receipt-o*.webp: the panel opens to empty boxes and nothing
     # else on the page complains.
-    def check_help_panel(trig, panel, label):
+    def check_help_panel(trig, panel, label, groups, opts_want, crops_by_lang, mailto=False):
         for lang, q in (("zh", ""), ("en", "&lang=en")):
             frame = 690 if lang == "zh" else 800
             for w in (390, 1440):
@@ -426,22 +444,21 @@ with sync_playwright() as pw:
                 if r["hidden"] or r["exp"] != "true" or r["role"] != "dialog":
                     errs.append(f"open state {r['hidden']}/{r['exp']}/{r['role']}")
                 # numbered WITHIN each option, and in the frame's own language
-                want = [lab for n in (2, 4)
+                want = [lab for n in groups
                         for lab in ([f"Step {i}" for i in range(1, n + 1)] if lang == "en" else
                                     [f"\u7b2c {i} \u6b65" for i in range(1, n + 1)])]
-                if len(r["steps"]) != 6 or len(r["imgs"]) != 6:
-                    errs.append(f"steps {r['steps']} imgs {len(r['imgs'])} (want 6 of each)")
+                total = sum(groups)
+                if len(r["steps"]) != total or len(r["imgs"]) != total:
+                    errs.append(f"steps {r['steps']} imgs {len(r['imgs'])} (want {total} of each)")
                 if r["steps"] != want:
                     errs.append(f"step labels {r['steps']} want {want} (numbered within each option)")
                 # both flows, in the client's order, each with its own step count
                 opts = [(x["opt"], x["n"]) for x in r["secs"]]
-                if opts != [("1", 2), ("2", 4)]:
-                    errs.append(f"option sections {opts} want [('1', 2), ('2', 4)]")
+                if opts != opts_want:
+                    errs.append(f"option sections {opts} want {opts_want}")
                 # the asset, not the URL: `?v=` is a cache key, not a different crop
                 # (27 Nov: the crops are per language, so the expected set is too)
-                stem = "alipay-receipt-en-" if lang == "en" else "alipay-receipt-"
-                want_crops = ([f"{stem}o1-step-{n}.webp" for n in (1, 2)] +
-                              [f"{stem}o2-step-{n}.webp" for n in (1, 2, 3, 4)])
+                want_crops = crops_by_lang[lang]
                 if [x["src"].split("?")[0] for x in r["imgs"]] != want_crops:
                     errs.append(f"crops {[x['src'].split('?')[0] for x in r['imgs']]} want {want_crops}")
                 # NB: `bad` is the module's failure COUNTER — a local of that name would
@@ -457,10 +474,39 @@ with sync_playwright() as pw:
                       f"({lang}, {w}px)", errs, r["line"])
                 p.close()
 
-    check_help_panel("alipay-help", "alipay-help-panel", "AlipayHK")
-    # 19 Dec: the PayMe tooltip reuses the same crops as a placeholder until Denise
-    # sends the PayMe captures — same structure, same six assets.
-    check_help_panel("payme-help", "payme-help-panel", "PayMe")
+    def alipay_crops(lang):
+        stem = "alipay-receipt-en-" if lang == "en" else "alipay-receipt-"
+        return ([f"{stem}o1-step-{n}.webp" for n in (1, 2)] +
+                [f"{stem}o2-step-{n}.webp" for n in (1, 2, 3, 4)])
+
+    check_help_panel("alipay-help", "alipay-help-panel", "AlipayHK", (2, 4),
+                     [("1", 2), ("2", 4)],
+                     {"zh": alipay_crops("zh"), "en": alipay_crops("en")})
+    # 29 Dec: the PayMe tooltip is PayMe's own screenshot (confirmation screen + the
+    # transaction code at the bottom), one flow of two steps, ending in the mailto CTA.
+    payme_crops = ["payme-receipt-step-1.webp", "payme-receipt-step-2.webp"]
+    check_help_panel("payme-help", "payme-help-panel", "PayMe", (2,),
+                     [("1", 2)], {"zh": payme_crops, "en": payme_crops})
+
+    # the live mailto CTA: recipient fixed, subject and body pre-filled per language
+    from urllib.parse import urlparse, parse_qs
+    for lang, q in (("zh", ""), ("en", "&lang=en")):
+        p = b.new_page(viewport={"width": 390, "height": 900})
+        p.goto(f"{BASE}/embed/?part=pay{q}&cb=ml{lang}", wait_until="load")
+        p.wait_for_timeout(500)
+        href = p.evaluate("()=>document.getElementById('payme-email').getAttribute('href')")
+        p.close()
+        u = urlparse(href)
+        qs = parse_qs(u.query)
+        subj = (qs.get("subject") or [""])[0]
+        body = (qs.get("body") or [""])[0]
+        errs = []
+        if u.scheme != "mailto" or u.path != "Hkinfo@hollows.org":
+            errs.append(f"recipient {u.scheme}:{u.path}")
+        if not subj or len(body) < 60 or "HK$" not in body:
+            errs.append(f"subject={subj!r} body={body[:60]!r}")
+        check(f"the live PayMe email button posts to Hkinfo@hollows.org with a pre-filled request ({lang})",
+              errs, subj)
 
     # ── 4 · the consent line lost its anchor, and did not become something else
     # Until 25 Nov it read "Read the disclaimer before you send anything." with a link

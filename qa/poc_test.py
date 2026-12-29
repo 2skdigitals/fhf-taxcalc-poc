@@ -850,12 +850,35 @@ with sync_playwright() as pw:
         popover_case("the AlipayHK receipt tooltip", None,
                      f"{BASE}/embed/?part=pay{lang_q}", "alipay-help", "alipay-help-panel",
                      (2, 4), frame_h, lang_q, assets=alipay_crops(bool(lang_q)))
-        # 19 Dec: the PayMe receipt tooltip. Denise's PayMe screenshots arrive later,
-        # so the panel reuses the AlipayHK crop set as a placeholder (its intro/outro
-        # say so) — the structure, dialog contract and step counts are real.
-        popover_case("the PayMe receipt tooltip (AlipayHK crops as placeholder)", None,
+        # 19 Dec, revised 29 Dec: the PayMe receipt tooltip. PayMe gives ONLY the payment
+        # confirmation screen (transaction code at the bottom), so the flow is one section
+        # of two steps with Denise's PayMe crops, ending in a mailto:hkinfo@hollows.org
+        # button that requests the receipt. The AlipayHK crop set is no longer reused.
+        popover_case("the PayMe receipt tooltip (PayMe screenshot + email)", None,
                      f"{BASE}/embed/?part=pay{lang_q}", "payme-help", "payme-help-panel",
-                     (2, 4), frame_h, lang_q, assets=alipay_crops(bool(lang_q)))
+                     (2,), frame_h, lang_q,
+                     assets=["payme-receipt-step-1.webp", "payme-receipt-step-2.webp"])
+        # the mailto button: recipient fixed, subject and body pre-filled, and they
+        # follow the frame's language (the English and Chinese hrefs must differ)
+        ml = browser.new_page(viewport={"width": 390, "height": frame_h},
+                              is_mobile=True, has_touch=True)
+        ml.goto(f"{BASE}/embed/?part=pay{lang_q}", wait_until="load")
+        ml.wait_for_timeout(400)
+        ml.click("#payme-help")
+        ml.wait_for_timeout(300)
+        href = ml.evaluate("()=>document.getElementById('payme-email').getAttribute('href')")
+        ml.close()
+        from urllib.parse import urlparse, parse_qs, unquote
+        u = urlparse(href)
+        qs = parse_qs(u.query)
+        subj = (qs.get("subject") or [""])[0]
+        body = (qs.get("body") or [""])[0]
+        want_subject = ("Donation receipt request" if lang_q else "\u6350\u6b3e\u6536\u64da\u7533\u8acb")
+        check(f"the PayMe receipt email button is a mailto to Hkinfo@hollows.org with a pre-filled subject and body{lang_q or ' (zh)'}",
+              [] if (u.scheme == "mailto" and u.path == "Hkinfo@hollows.org"
+                     and want_subject in subj and len(body) > 60
+                     and ("HK$" in body) and ("\u622a\u5716" in body if not lang_q else "screenshot" in body.lower()))
+              else [f"{u.scheme}:{u.path} subject={subj!r} body={body[:80]!r}"])
     # phase 2 — the payment-reference popover, forced visible at its own declaration
     for lang_q, frame_h in (("", 745), ("&lang=en", 855)):
         popover_case("the reference popover", "receipt",
@@ -906,21 +929,28 @@ with sync_playwright() as pw:
     pc = browser.new_page(viewport={"width": 390, "height": 900})
     pc.goto(f"{BASE}/embed/?part=input&gtm=GTM-ATTACK1", wait_until="load")
     pc.wait_for_timeout(900)
+    # 29 Dec: the build loads its OWN container (GTM-M7QJ9DZK, build-time id, the
+    # client's tag container — commit a9bdd2a), so "no third-party request at all" is
+    # no longer the property. The property is: the ?gtm= parameter loads NOTHING —
+    # no GTM-ATTACK1 in any request, and the only gtm.js script is the build-time id.
     g = pc.evaluate("""() => ({
-        gtm: performance.getEntriesByType('resource')
-               .map(r => r.name).filter(u => /googletagmanager|google-analytics/.test(u)),
-        external: performance.getEntriesByType('resource')
-               .map(r => r.name).filter(u => !u.startsWith(location.origin)),
+        attack: performance.getEntriesByType('resource')
+               .map(r => r.name)
+               .filter(u => /googletagmanager\.com\/(gtm\.js|ns\.html)\?id=[^&]*ATTACK1/i.test(u)),
+        gtmScripts: [...document.querySelectorAll('script')]
+               .map(s => s.getAttribute('src') || '')
+               .filter(u => /googletagmanager/.test(u)),
         dbg: typeof window.__fhfPoc
       })""")
     errs = []
-    if g["gtm"]:
-        errs.append(f"third-party script loaded: {g['gtm']}")
-    if g["external"]:
-        errs.append(f"external requests: {g['external']}")
+    if g["attack"]:
+        errs.append(f"a ?gtm= container was loaded: {g['attack']}")
+    bad_gtm = [u for u in g["gtmScripts"] if "id=GTM-M7QJ9DZK" not in u]
+    if bad_gtm:
+        errs.append(f"a gtm.js script other than the build-time container loaded: {bad_gtm}")
     if g["dbg"] != "undefined":
         errs.append(f"window.__fhfPoc is still exposed ({g['dbg']})")
-    check("no ?gtm= escape hatch: no third-party script, no external request, no debug global", errs)
+    check("the ?gtm= parameter cannot load a container (only build-time GTM-M7QJ9DZK); no debug global", errs)
     pc.close()
 
     # ---------------------------------------------------------------- G · the bench

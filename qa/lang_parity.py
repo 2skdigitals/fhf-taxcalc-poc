@@ -105,6 +105,11 @@ BAK = ROOT / "embed" / "index.html.bak-pre-en-20261115"
 # Denise sends the PayMe captures, which is why the English build still names the
 # AlipayHK labels. DELIBERATE zh copy change (preview build for Denise's review),
 # rebased.
+# 29 Dec (PayMe receipt tooltip: Denise's PayMe screenshot + a mailto request button,
+# qa/apply_payme_receipt_email_20261229.py): the copied AlipayHK steps leave the PayMe
+# panel — `s3.receipt.line.payme`, `s3.receipt.btn.payme`, `s3.rcpt.payme.title/intro/head/
+# s1/alt1/s2/alt2/cta/outro` in both tables — and the panel gains a mailto anchor whose
+# subject and body follow the language. DELIBERATE zh copy change, rebased.
 # What the gate is for survives each rebase: the ZH
 # build may only change where a change was signed off, and every assertion below still
 # fails on an accidental drift.
