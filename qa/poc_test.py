@@ -358,6 +358,24 @@ with sync_playwright() as pw:
     check("PayMe copy, QR asset, rail value and receipt trigger are in the payment block",
           [] if (back["text"] and len(back["imgs"]) >= 1
                  and back["rail"].count("payme") >= 2 and back["tile"]) else [str(back)])
+    # 30 Dec: the email button sits ON the PayMe tile too (not only in the tooltip),
+    # so a scanner can click it without opening the ?. It must be a real hit target —
+    # the tile's stretched link paints over the whole surface, so a button underneath
+    # it would look present and click nothing.
+    tcta = f.evaluate("""() => {
+        const a = document.getElementById('payme-email-tile');
+        if (!a) return {found: false};
+        const r = a.getBoundingClientRect();
+        const hit = r.width ? document.elementFromPoint(r.left + r.width/2, r.top + r.height/2) : null;
+        return {found: true, visible: r.width > 0 && r.height > 0,
+                href: a.getAttribute('href') || '',
+                hitOk: !!hit && (hit === a || a.contains(hit)),
+                inside: !!a.closest('.tile-q-payme')};
+    }""")
+    check("the PayMe tile carries its own email button, clickable above the stretched link",
+          [] if (tcta.get("found") and tcta.get("visible") and tcta.get("inside")
+                 and tcta.get("hitOk")
+                 and tcta.get("href", "").startswith("mailto:Hkinfo@hollows.org?")) else [str(tcta)])
     bad_top = [r for r in rails if r["target"] != "_top"]
     check("every rail escapes the frame (target=_top)", [] if not bad_top else [str(bad_top)])
     body = f.evaluate("() => document.body.innerText")

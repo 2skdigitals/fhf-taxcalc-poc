@@ -110,6 +110,9 @@ BAK = ROOT / "embed" / "index.html.bak-pre-en-20261115"
 # panel — `s3.receipt.line.payme`, `s3.receipt.btn.payme`, `s3.rcpt.payme.title/intro/head/
 # s1/alt1/s2/alt2/cta/outro` in both tables — and the panel gains a mailto anchor whose
 # subject and body follow the language. DELIBERATE zh copy change, rebased.
+# 30 Dec (the email CTA also sits on the PayMe tile, qa/apply_payme_tile_email_20261230.py:
+# the same s3.rcpt.payme.cta string renders twice — in the tile and in the tooltip.
+# No new copy; DOM re-order/duplication, rebased.)
 # What the gate is for survives each rebase: the ZH
 # build may only change where a change was signed off, and every assertion below still
 # fails on an accidental drift.

@@ -123,6 +123,7 @@ MUST = {
     "the PayMe receipt screenshot step 1": "../assets/help/payme-receipt-step-1.webp",
     "the PayMe receipt screenshot step 2": "../assets/help/payme-receipt-step-2.webp",
     "the PayMe receipt email button": 'id="payme-email"',
+    "the PayMe tile email button": 'id="payme-email-tile"',
     "the email recipient is Hkinfo@hollows.org": "mailto:Hkinfo@hollows.org?subject=",
     "the bilingual mailto swap": '$$("[data-mailto-zh]").forEach',
     "the PayMe note names the email route": "Need a receipt? Email the Foundation your screenshot.",
@@ -495,6 +496,8 @@ with sync_playwright() as pw:
         p.goto(f"{BASE}/embed/?part=pay{q}&cb=ml{lang}", wait_until="load")
         p.wait_for_timeout(500)
         href = p.evaluate("()=>document.getElementById('payme-email').getAttribute('href')")
+        thref = p.evaluate("()=>{const a=document.getElementById('payme-email-tile');"
+                           "return a ? a.getAttribute('href') : null;}")
         p.close()
         u = urlparse(href)
         qs = parse_qs(u.query)
@@ -505,6 +508,8 @@ with sync_playwright() as pw:
             errs.append(f"recipient {u.scheme}:{u.path}")
         if not subj or len(body) < 60 or "HK$" not in body:
             errs.append(f"subject={subj!r} body={body[:60]!r}")
+        if not thref or not thref.startswith("mailto:Hkinfo@hollows.org?"):
+            errs.append(f"tile email button href {thref!r}")
         check(f"the live PayMe email button posts to Hkinfo@hollows.org with a pre-filled request ({lang})",
               errs, subj)
 
