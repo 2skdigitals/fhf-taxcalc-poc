@@ -65,7 +65,7 @@ CSS_ANCHOR = ".helpmail-hint{margin:6px 0 0;font-size:var(--t-cap);line-height:1
 assert html.count(CSS_ANCHOR) == 1
 html = html.replace(
     CSS_ANCHOR,
-    CSS_ANCHOR + "\n.helpmail-tile{margin-top:10px;position:relative;z-index:2}",
+    CSS_ANCHOR + "\n.helpmail-tile{margin-top:10px;position:relative;z-index:1}  /* z1: above the tile link overlay (z1, earlier in DOM) but BELOW .payhelp (z2) so the open tooltip covers it */",
     1,
 )
 
