@@ -116,6 +116,9 @@ BAK = ROOT / "embed" / "index.html.bak-pre-en-20261115"
 # 30 Dec (the mailto CTA gets a guaranteed-visible fallback, qa/apply_payme_mail_fallback_20261230.py:
 # three new keys — s3.rcpt.payme.fallback / copy / copied — in both tables, plus the
 # fallback blocks' markup. DELIBERATE zh copy, rebased.)
+# 31 Dec (the mail fallback gets its own close button, qa/apply_payme_fallback_close_20261231.py:
+# new key s3.rcpt.payme.fallback.close in both tables, PLUS the 31 Dec capture swap
+# qa/apply_payme_sharper_capture_20261231.py (s1/alt1 wording HK$1.00 / 要收據). Rebased.)
 # What the gate is for survives each rebase: the ZH
 # build may only change where a change was signed off, and every assertion below still
 # fails on an accidental drift.

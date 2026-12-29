@@ -399,6 +399,19 @@ with sync_playwright() as pw:
           [] if (fbx.get("found") and not fbx["hidden"] and fbx["vis"] and fbx["copy"]
                  and "Hkinfo@hollows.org" in fbx["val"] and "Subject:" in fbx["val"]
                  and "HK$" in fbx["val"]) else [str(fbx)[:300]])
+    # 31 Dec: the fallback block has its own ✕ (44px target) that dismisses it
+    xb = f.evaluate("""() => {
+        const fb = document.querySelector('.mailfall[data-for="payme-email-tile"]');
+        const x = fb ? fb.querySelector('.mailfall-x') : null;
+        if (!x) return {found: false};
+        const r = x.getBoundingClientRect();
+        return {found: true, w: Math.round(r.width), h: Math.round(r.height)};
+    }""")
+    f.click(".mailfall[data-for='payme-email-tile'] .mailfall-x")
+    f.wait_for_timeout(200)
+    xclosed = f.evaluate("()=>document.querySelector('.mailfall[data-for=\"payme-email-tile\"]').hidden")
+    check("the email fallback has a 44px close button that dismisses it",
+          [] if (xb.get("found") and xb["w"] >= 44 and xb["h"] >= 44 and xclosed) else [f"{xb} closed={xclosed}"])
     pg.close()
 
     # ---------------------------------------------------------------- D2 · narrow viewport

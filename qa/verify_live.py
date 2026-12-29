@@ -126,6 +126,7 @@ MUST = {
     "the PayMe tile email button": 'id="payme-email-tile"',
     "the PayMe email fallback block": 'data-for="payme-email-tile"',
     "the copy button in the fallback": 'data-mail-copy="payme-email-tile"',
+    "the fallback close button": 'class="mailfall-x" data-mail-close',
     "the fallback copy key": "s3.rcpt.payme.copy",
     "the email recipient is Hkinfo@hollows.org": "mailto:Hkinfo@hollows.org?subject=",
     "the bilingual mailto swap": '$$("[data-mailto-zh]").forEach',
