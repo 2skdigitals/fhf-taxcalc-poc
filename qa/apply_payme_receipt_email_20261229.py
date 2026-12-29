@@ -98,7 +98,8 @@ html = sub(
     "          min-height:44px;padding:10px 16px;border:1px solid var(--navy);border-radius:3px;\n"
     "          font-size:var(--t-cap);font-weight:700;color:var(--navy);text-decoration:none;\n"
     "          transition:background-color 140ms var(--ease),color 140ms var(--ease)}\n"
-    ".helpmail:hover,.helpmail:focus-visible{background:var(--navy);color:var(--white)}",
+    ".helpmail:hover,.helpmail:focus-visible{background:var(--navy);color:var(--white)}\n"
+    ".helpmail-hint{margin:6px 0 0;font-size:var(--t-cap);line-height:1.5;color:var(--muted)}",
     "houtro rule",
 )
 
@@ -126,14 +127,14 @@ NEW_PANEL = (
     '                  <ol class="hsteps">\n'
     '                    <li>\n'
     '                      <span class="n" data-i18n="s3.rcpt.o1.s1t">Step 1</span>\n'
-    '                      <img loading="eager" src="../assets/help/payme-receipt-step-1.webp?v=20261229" width="400" height="261"\n'
+    '                      <img loading="eager" src="../assets/help/payme-receipt-step-1.webp?v=20261229b" width="750" height="490"\n'
     '                           alt="PayMe payment confirmation screen: the Foundation\'s logo, a line saying you have transferred to The Fred Hollows Foundation, HK$150, the gift label and the date and time" data-i18n-alt="s3.rcpt.payme.alt1">\n'
     '                      <p data-i18n="s3.rcpt.payme.s1">When the payment completes, PayMe shows this confirmation: the amount, the date and the gift name.</p>\n'
     '                    </li>\n'
     '\n'
     '                    <li>\n'
     '                      <span class="n" data-i18n="s3.rcpt.o1.s2t">Step 2</span>\n'
-    '                      <img loading="lazy" src="../assets/help/payme-receipt-step-2.webp?v=20261229" width="400" height="96"\n'
+    '                      <img loading="lazy" src="../assets/help/payme-receipt-step-2.webp?v=20261229b" width="750" height="180"\n'
     '                           alt="The bottom of the PayMe confirmation: a transaction code sitting above a barcode" data-i18n-alt="s3.rcpt.payme.alt2">\n'
     '                      <p data-i18n="s3.rcpt.payme.s2">The transaction code at the very bottom, above the barcode, is the only record PayMe gives — screenshot the whole screen.</p>\n'
     '                    </li>\n'
@@ -143,7 +144,8 @@ NEW_PANEL = (
     '                       data-mailto-zh / data-mailto-en are swapped in applyLang(). -->\n'
     f'                  <a class="helpmail" id="payme-email" href="{MAILTO_EN}"\n'
     f'                     data-mailto-zh="{MAILTO_ZH}" data-mailto-en="{MAILTO_EN}"\n'
-    '                     target="_top" rel="noopener" data-i18n="s3.rcpt.payme.cta">Request receipt by email</a>\n'
+    '                     data-i18n="s3.rcpt.payme.cta">Request receipt by email</a>\n'
+    '                  <p class="helpmail-hint" data-i18n="s3.rcpt.payme.hint">If your email app does not open, write to Hkinfo@hollows.org.</p>\n'
     '                </div>\n'
     '\n'
     '                <p class="houtro" data-i18n="s3.rcpt.payme.outro">Attach the screenshot to your email and give the donor\'s name, the name for the receipt (in English) and a contact email.</p>'
@@ -182,6 +184,25 @@ html = sub(
     "applyLang crop loop",
 )
 
+# the click handler: inside a host frame a mailto can be silently swallowed
+BOOT = "  /* ---------- boot ---------- */"
+handler = (
+    "  $$(\"[data-mailto-zh]\").forEach(function (a) {\n"
+    "    a.addEventListener(\"click\", function (e) {\n"
+    "      var href = a.getAttribute(\"href\");\n"
+    "      if (!href) return;\n"
+    "      e.preventDefault();\n"
+    "      if (window.top === window) { window.location.href = href; return; }\n"
+    "      try { window.top.location.href = href; }\n"
+    "      catch (err) {\n"
+    "        try { window.open(href, \"_blank\"); }\n"
+    "        catch (e2) { window.location.href = href; }\n"
+    "      }\n"
+    "    });\n"
+    "  });\n\n"
+)
+html = sub(html, BOOT, handler + BOOT, "boot anchor for the mailto click handler")
+
 # ── 4 · i18n (zh-HK and en) ──────────────────────────────────────────────────
 ZH_OLD = (
     '      "s3.receipt.line.payme": "需要收據？可於 PayMe 內申請。",\n'
@@ -201,6 +222,7 @@ ZH_NEW = (
     '      "s3.rcpt.payme.s2": "畫面最底部的交易編號（條碼上方）是 PayMe 提供的唯一紀錄，請截圖整個畫面。",\n'
     '      "s3.rcpt.payme.alt2": "PayMe 確認畫面底部：一串交易編號置於條碼上方",\n'
     '      "s3.rcpt.payme.cta": "以電郵申請收據",\n'
+    '      "s3.rcpt.payme.hint": "如電郵程式沒有開啟，請直接電郵至 Hkinfo@hollows.org。",\n'
     '      "s3.rcpt.payme.outro": "電郵請附上該截圖，並註明捐款人姓名、收據抬頭（英文姓名）及聯絡電郵。",\n'
 )
 EN_OLD = (
@@ -221,6 +243,7 @@ EN_NEW = (
     '      "s3.rcpt.payme.s2": "The transaction code at the very bottom, above the barcode, is the only record PayMe gives \\u2014 screenshot the whole screen.",\n'
     '      "s3.rcpt.payme.alt2": "The bottom of the PayMe confirmation: a transaction code sitting above a barcode",\n'
     '      "s3.rcpt.payme.cta": "Request receipt by email",\n'
+    '      "s3.rcpt.payme.hint": "If your email app does not open, write to Hkinfo@hollows.org.",\n'
     '      "s3.rcpt.payme.outro": "Attach the screenshot to your email and give the donor\'s name, the name for the receipt (in English) and a contact email.",\n'
 )
 html = sub(html, ZH_OLD, ZH_NEW, "zh payme keys")

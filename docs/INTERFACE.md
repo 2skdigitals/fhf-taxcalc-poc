@@ -75,7 +75,9 @@ Measured by `qa/sweep_heights.py` at **22 widths from 320px to 1440px**, per lan
 >   screen, with the transaction code at the bottom; that screenshot is the receipt evidence.
 >   The panel now shows two 400px crops of Denise's capture (`payme-receipt-step-1/-2.webp`)
 >   and a `mailto:Hkinfo@hollows.org` button with a pre-filled subject and body (English / 繁中
->   follow the frame's language via `data-mailto-zh` / `data-mailto-en`). Heights unchanged
+>   follow the frame's language via `data-mailto-zh` / `data-mailto-en`; the click is handed
+>   to the top document in JS with a new-tab fallback, and a hint under the button always shows
+>   the address; the two crops are 750px native — a 400px resample read soft on retina). Heights unchanged
 >   (`pay` 538/577 peak; `all` 2037/2228 peak, still inside 2100/2275).
 
 > **Revised 25 Nov 2026 (the disclaimer left the widget, `qa/apply_remove_disclaimer_20261125.py`).**
