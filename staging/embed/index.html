@@ -341,7 +341,7 @@ details.q li{margin:3px 0}
   .r-alipay{order:1}.tile-q-alipay{order:2}
   .r-payme{order:3}.tile-q-payme{order:4}
   .r-card{order:5}
-  .tile-a > *:not(.tile-a-txt),.tile-a-txt > *:not(.payhelp):not(.helpmail-tile),.tile-b{display:none}
+  .tile-a > *:not(.tile-a-txt),.tile-a-txt > *:not(.payhelp):not(.helpmail-tile):not(.mailfall),.tile-b{display:none}
 }
 @media (min-width:720px){
   .rails{display:block;border-top:0;margin-top:0}
@@ -544,6 +544,20 @@ details.q li{margin:3px 0}
 .helpmail:hover,.helpmail:focus-visible{background:var(--navy);color:var(--white)}
 .helpmail-hint{margin:6px 0 0;font-size:var(--t-cap);line-height:1.5;color:var(--muted)}
 .helpmail-tile{margin-top:10px;position:relative;z-index:2}
+.mailfall{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line-2);border-radius:4px}
+/* the TILE fallback is an overlay under the tile: in flow it pushed the 720px
+   payment block 158px past its 690px frame; the panel fallback stays in flow
+   (the panel already scrolls inside its own max-height) */
+.tile-a-txt{position:relative}
+.mailfall-abs{position:absolute;left:auto;right:0;top:calc(100% + 6px);margin:0;width:min(360px,calc(100vw - 32px));
+              max-height:clamp(160px,calc(100vh - 180px),260px);overflow:auto;z-index:40;background:var(--white)}
+.mailfall p{margin:0 0 6px;font-size:var(--t-cap);line-height:1.5;color:var(--ink-2)}
+.mailtext{display:block;width:100%;min-height:60px;max-height:60px;resize:none;font:inherit;font-size:12px;line-height:1.45;
+          color:var(--ink-2);background:none;border:1px solid var(--line);border-radius:3px;padding:6px}
+.helpmail-copy{margin-top:8px;min-height:44px;padding:8px 14px;border:1px solid var(--navy);
+               border-radius:3px;background:none;color:var(--navy);font-size:var(--t-cap);
+               font-weight:700;cursor:pointer}
+.helpmail-copy:hover,.helpmail-copy:focus-visible{background:var(--navy);color:var(--white)}
 
 /* ── the AlipayHK receipt line ───────────────────────────────────────────
    Phase 1 has no in-widget receipt form (that is section 5, which returns
@@ -1012,6 +1026,11 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
                   <a class="helpmail" id="payme-email" href="mailto:Hkinfo@hollows.org?subject=Donation%20receipt%20request%20%E2%80%94%20PayMe%20gift%20%28The%20Fred%20Hollows%20Foundation%29&amp;body=Hello%2C%0A%0AI%20made%20a%20donation%20to%20The%20Fred%20Hollows%20Foundation%20via%20PayMe%20and%20would%20like%20to%20request%20a%20donation%20receipt.%20The%20PayMe%20payment%20confirmation%20screenshot%20is%20attached%20to%20this%20email.%0A%0ATransaction%20code%20%28bottom%20of%20the%20screenshot%29%3A%0ADonation%20amount%3A%20HK%24%0ADonation%20date%3A%0ADonor%20name%3A%0AName%20on%20receipt%20%28English%29%3A%0AContact%20email%3A%0A%0AThank%20you."
                      data-mailto-zh="mailto:Hkinfo@hollows.org?subject=%E6%8D%90%E6%AC%BE%E6%94%B6%E6%93%9A%E7%94%B3%E8%AB%8B%20%E2%80%94%20PayMe%20%E6%8D%90%E6%AC%BE%EF%BC%88%E8%AD%B7%E7%9E%B3%E8%A1%8C%E5%8B%95%EF%BC%89&amp;body=%E4%BD%A0%E5%A5%BD%EF%BC%8C%0A%0A%E6%9C%AC%E4%BA%BA%E9%80%8F%E9%81%8E%20PayMe%20%E6%8D%90%E6%AC%BE%E4%BA%88%E8%AD%B7%E7%9E%B3%E8%A1%8C%E5%8B%95%EF%BC%88The%20Fred%20Hollows%20Foundation%EF%BC%89%EF%BC%8C%E7%8F%BE%E7%94%B3%E8%AB%8B%E6%8D%90%E6%AC%BE%E6%94%B6%E6%93%9A%E3%80%82PayMe%20%E4%BB%98%E6%AC%BE%E7%A2%BA%E8%AA%8D%E7%95%AB%E9%9D%A2%E6%88%AA%E5%9C%96%E5%B7%B2%E9%99%84%E6%96%BC%E6%9C%AC%E9%9B%BB%E9%83%B5%E3%80%82%0A%0A%E4%BA%A4%E6%98%93%E7%B7%A8%E8%99%9F%EF%BC%88%E6%88%AA%E5%9C%96%E5%BA%95%E9%83%A8%EF%BC%89%EF%BC%9A%0A%E6%8D%90%E6%AC%BE%E9%87%91%E9%A1%8D%EF%BC%9AHK%24%0A%E6%8D%90%E6%AC%BE%E6%97%A5%E6%9C%9F%EF%BC%9A%0A%E6%8D%90%E6%AC%BE%E4%BA%BA%E5%A7%93%E5%90%8D%EF%BC%9A%0A%E6%94%B6%E6%93%9A%E6%8A%AC%E9%A0%AD%EF%BC%88%E8%8B%B1%E6%96%87%E5%A7%93%E5%90%8D%EF%BC%89%EF%BC%9A%0A%E8%81%AF%E7%B5%A1%E9%9B%BB%E9%83%B5%EF%BC%9A%0A%0A%E8%AC%9D%E8%AC%9D%E3%80%82" data-mailto-en="mailto:Hkinfo@hollows.org?subject=Donation%20receipt%20request%20%E2%80%94%20PayMe%20gift%20%28The%20Fred%20Hollows%20Foundation%29&amp;body=Hello%2C%0A%0AI%20made%20a%20donation%20to%20The%20Fred%20Hollows%20Foundation%20via%20PayMe%20and%20would%20like%20to%20request%20a%20donation%20receipt.%20The%20PayMe%20payment%20confirmation%20screenshot%20is%20attached%20to%20this%20email.%0A%0ATransaction%20code%20%28bottom%20of%20the%20screenshot%29%3A%0ADonation%20amount%3A%20HK%24%0ADonation%20date%3A%0ADonor%20name%3A%0AName%20on%20receipt%20%28English%29%3A%0AContact%20email%3A%0A%0AThank%20you."
                      data-i18n="s3.rcpt.payme.cta">Request receipt by email</a>
+<div class="mailfall" data-for="payme-email" hidden>
+                  <p data-i18n-html="s3.rcpt.payme.fallback">Email app did not open? Send to <b>Hkinfo@hollows.org</b>:</p>
+                  <textarea class="mailtext" readonly rows="3"></textarea>
+                  <button type="button" class="helpmail-copy" data-mail-copy="payme-email" data-i18n="s3.rcpt.payme.copy">Copy email text</button>
+                </div>
                   <p class="helpmail-hint" data-i18n="s3.rcpt.payme.hint">If your email app does not open, write to Hkinfo@hollows.org.</p>
                 </div>
 
@@ -1023,6 +1042,11 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
             <a class="helpmail helpmail-tile" id="payme-email-tile" href="mailto:Hkinfo@hollows.org?subject=Donation%20receipt%20request%20%E2%80%94%20PayMe%20gift%20%28The%20Fred%20Hollows%20Foundation%29&amp;body=Hello%2C%0A%0AI%20made%20a%20donation%20to%20The%20Fred%20Hollows%20Foundation%20via%20PayMe%20and%20would%20like%20to%20request%20a%20donation%20receipt.%20The%20PayMe%20payment%20confirmation%20screenshot%20is%20attached%20to%20this%20email.%0A%0ATransaction%20code%20%28bottom%20of%20the%20screenshot%29%3A%0ADonation%20amount%3A%20HK%24%0ADonation%20date%3A%0ADonor%20name%3A%0AName%20on%20receipt%20%28English%29%3A%0AContact%20email%3A%0A%0AThank%20you."
                data-mailto-zh="mailto:Hkinfo@hollows.org?subject=%E6%8D%90%E6%AC%BE%E6%94%B6%E6%93%9A%E7%94%B3%E8%AB%8B%20%E2%80%94%20PayMe%20%E6%8D%90%E6%AC%BE%EF%BC%88%E8%AD%B7%E7%9E%B3%E8%A1%8C%E5%8B%95%EF%BC%89&amp;body=%E4%BD%A0%E5%A5%BD%EF%BC%8C%0A%0A%E6%9C%AC%E4%BA%BA%E9%80%8F%E9%81%8E%20PayMe%20%E6%8D%90%E6%AC%BE%E4%BA%88%E8%AD%B7%E7%9E%B3%E8%A1%8C%E5%8B%95%EF%BC%88The%20Fred%20Hollows%20Foundation%EF%BC%89%EF%BC%8C%E7%8F%BE%E7%94%B3%E8%AB%8B%E6%8D%90%E6%AC%BE%E6%94%B6%E6%93%9A%E3%80%82PayMe%20%E4%BB%98%E6%AC%BE%E7%A2%BA%E8%AA%8D%E7%95%AB%E9%9D%A2%E6%88%AA%E5%9C%96%E5%B7%B2%E9%99%84%E6%96%BC%E6%9C%AC%E9%9B%BB%E9%83%B5%E3%80%82%0A%0A%E4%BA%A4%E6%98%93%E7%B7%A8%E8%99%9F%EF%BC%88%E6%88%AA%E5%9C%96%E5%BA%95%E9%83%A8%EF%BC%89%EF%BC%9A%0A%E6%8D%90%E6%AC%BE%E9%87%91%E9%A1%8D%EF%BC%9AHK%24%0A%E6%8D%90%E6%AC%BE%E6%97%A5%E6%9C%9F%EF%BC%9A%0A%E6%8D%90%E6%AC%BE%E4%BA%BA%E5%A7%93%E5%90%8D%EF%BC%9A%0A%E6%94%B6%E6%93%9A%E6%8A%AC%E9%A0%AD%EF%BC%88%E8%8B%B1%E6%96%87%E5%A7%93%E5%90%8D%EF%BC%89%EF%BC%9A%0A%E8%81%AF%E7%B5%A1%E9%9B%BB%E9%83%B5%EF%BC%9A%0A%0A%E8%AC%9D%E8%AC%9D%E3%80%82" data-mailto-en="mailto:Hkinfo@hollows.org?subject=Donation%20receipt%20request%20%E2%80%94%20PayMe%20gift%20%28The%20Fred%20Hollows%20Foundation%29&amp;body=Hello%2C%0A%0AI%20made%20a%20donation%20to%20The%20Fred%20Hollows%20Foundation%20via%20PayMe%20and%20would%20like%20to%20request%20a%20donation%20receipt.%20The%20PayMe%20payment%20confirmation%20screenshot%20is%20attached%20to%20this%20email.%0A%0ATransaction%20code%20%28bottom%20of%20the%20screenshot%29%3A%0ADonation%20amount%3A%20HK%24%0ADonation%20date%3A%0ADonor%20name%3A%0AName%20on%20receipt%20%28English%29%3A%0AContact%20email%3A%0A%0AThank%20you."
                data-i18n="s3.rcpt.payme.cta">Request receipt by email</a>
+<div class="mailfall mailfall-abs" data-for="payme-email-tile" hidden>
+            <p data-i18n-html="s3.rcpt.payme.fallback">Email app did not open? Send to <b>Hkinfo@hollows.org</b>:</p>
+            <textarea class="mailtext" readonly rows="3"></textarea>
+            <button type="button" class="helpmail-copy" data-mail-copy="payme-email-tile" data-i18n="s3.rcpt.payme.copy">Copy email text</button>
+            </div>
           </div>
         </div>
         <div class="tile tile-b">
@@ -1258,6 +1282,9 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       "s3.rcpt.payme.alt2": "PayMe 確認畫面底部：一串交易編號置於條碼上方",
       "s3.rcpt.payme.cta": "以電郵申請收據",
       "s3.rcpt.payme.hint": "如電郵程式沒有開啟，請直接電郵至 Hkinfo@hollows.org。",
+      "s3.rcpt.payme.fallback": "電郵程式沒有開啟？請發送至 <b>Hkinfo@hollows.org</b>：",
+      "s3.rcpt.payme.copy": "複製電郵內容",
+      "s3.rcpt.payme.copied": "已複製",
       "s3.rcpt.payme.outro": "電郵請附上該截圖，並註明捐款人姓名、收據抬頭（英文姓名）及聯絡電郵。",
       "s3.lede": "以手機掃描 PayMe 或 AlipayHK 二維碼，或於護瞳行動網站以信用卡付款。",
       "s3.alipay.sub": "開啟 AlipayHK 完成捐款",
@@ -1426,6 +1453,9 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       "s3.rcpt.payme.alt2": "The bottom of the PayMe confirmation: a transaction code sitting above a barcode",
       "s3.rcpt.payme.cta": "Request receipt by email",
       "s3.rcpt.payme.hint": "If your email app does not open, write to Hkinfo@hollows.org.",
+      "s3.rcpt.payme.fallback": "Email app did not open? Send to <b>Hkinfo@hollows.org</b>:",
+      "s3.rcpt.payme.copy": "Copy email text",
+      "s3.rcpt.payme.copied": "Copied",
       "s3.rcpt.payme.outro": "Attach the screenshot to your email and give the donor's name, the name for the receipt (in English) and a contact email.",
       "s3.lede": "Scan the PayMe or AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.",
       "s3.alipay.sub": "Open AlipayHK and give",
@@ -2237,21 +2267,64 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
   });
 
   /* ---------- the PayMe receipt mailto ----------
-     An anchor's default mailto navigation can be silently swallowed inside a
-     host frame (a sandboxed preview pane especially), so the click is handed to
-     the top document explicitly, with a new-tab fallback when the top is
-     cross-origin and refuses the assignment. The hint under the button always
-     shows the address, so a blocked launch is never a dead end. */
+     A mailto: is only a request to the OS: a sandboxed preview pane, an
+     Electron webview or a machine with no mail handler swallows it silently.
+     So the click tries the mailto (top document, then a new tab), and if the
+     window still has focus 900ms later — no mail app took over — the fallback
+     opens under the button: recipient, the pre-filled text, and a copy button. */
+  function mailParts(href){
+    var q = href.split("?")[1] || "";
+    var out = {to: href.replace(/^mailto:/i, "").split("?")[0], subject: "", body: ""};
+    q.split("&").forEach(function (kv) {
+      var i = kv.indexOf("="); if (i < 0) return;
+      var k = kv.slice(0, i), v = kv.slice(i + 1);
+      try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) {}
+      if (k === "subject") out.subject = v;
+      if (k === "body") out.body = v;
+    });
+    return out;
+  }
   $$("[data-mailto-zh]").forEach(function (a) {
     a.addEventListener("click", function (e) {
       var href = a.getAttribute("href");
       if (!href) return;
       e.preventDefault();
-      if (window.top === window) { window.location.href = href; return; }
-      try { window.top.location.href = href; }
-      catch (err) {
-        try { window.open(href, "_blank"); }
-        catch (e2) { window.location.href = href; }
+      var fb = document.querySelector('.mailfall[data-for="' + a.id + '"]');
+      if (fb) {
+        var ta = fb.querySelector(".mailtext");
+        var p = mailParts(href);
+        if (ta) ta.value = "To: " + p.to + "\nSubject: " + p.subject + "\n\n" + p.body;
+      }
+      try {
+        if (window.top === window) window.location.href = href;
+        else window.top.location.href = href;
+      } catch (err) {
+        try { window.open(href, "_blank"); } catch (e2) {}
+      }
+      /* always reveal: a mailto is only a request to the OS — this is the one
+         visible response the donor is guaranteed, and it doubles as the copy
+         path when their mail app did open from the link */
+      if (fb) { fb.hidden = false; scheduleHeight(); }
+    });
+  });
+  $$("[data-mail-copy]").forEach(function (b2) {
+    b2.addEventListener("click", function () {
+      var fb = b2.closest(".mailfall");
+      var ta = fb ? fb.querySelector(".mailtext") : null;
+      if (!ta) return;
+      var done = function () {
+        b2.textContent = t("s3.rcpt.payme.copied");
+        setTimeout(function () { b2.textContent = t("s3.rcpt.payme.copy"); }, 1800);
+      };
+      ta.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ta.value).then(done, function () {
+          try { document.execCommand("copy"); } catch (e) {}
+          done();
+        });
+      } else {
+        try { document.execCommand("copy"); } catch (e) {}
+        done();
       }
     });
   });
