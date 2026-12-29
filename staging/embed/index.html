@@ -542,6 +542,7 @@ details.q li{margin:3px 0}
           font-size:var(--t-cap);font-weight:700;color:var(--navy);text-decoration:none;
           transition:background-color 140ms var(--ease),color 140ms var(--ease)}
 .helpmail:hover,.helpmail:focus-visible{background:var(--navy);color:var(--white)}
+.helpmail-hint{margin:6px 0 0;font-size:var(--t-cap);line-height:1.5;color:var(--muted)}
 
 /* ── the AlipayHK receipt line ───────────────────────────────────────────
    Phase 1 has no in-widget receipt form (that is section 5, which returns
@@ -992,14 +993,14 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
                   <ol class="hsteps">
                     <li>
                       <span class="n" data-i18n="s3.rcpt.o1.s1t">Step 1</span>
-                      <img loading="eager" src="../assets/help/payme-receipt-step-1.webp?v=20261229" width="400" height="261"
+                      <img loading="eager" src="../assets/help/payme-receipt-step-1.webp?v=20261229b" width="750" height="490"
                            alt="PayMe payment confirmation screen: the Foundation's logo, a line saying you have transferred to The Fred Hollows Foundation, HK$150, the gift label and the date and time" data-i18n-alt="s3.rcpt.payme.alt1">
                       <p data-i18n="s3.rcpt.payme.s1">When the payment completes, PayMe shows this confirmation: the amount, the date and the gift name.</p>
                     </li>
 
                     <li>
                       <span class="n" data-i18n="s3.rcpt.o1.s2t">Step 2</span>
-                      <img loading="lazy" src="../assets/help/payme-receipt-step-2.webp?v=20261229" width="400" height="96"
+                      <img loading="lazy" src="../assets/help/payme-receipt-step-2.webp?v=20261229b" width="750" height="180"
                            alt="The bottom of the PayMe confirmation: a transaction code sitting above a barcode" data-i18n-alt="s3.rcpt.payme.alt2">
                       <p data-i18n="s3.rcpt.payme.s2">The transaction code at the very bottom, above the barcode, is the only record PayMe gives — screenshot the whole screen.</p>
                     </li>
@@ -1009,7 +1010,8 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
                        data-mailto-zh / data-mailto-en are swapped in applyLang(). -->
                   <a class="helpmail" id="payme-email" href="mailto:Hkinfo@hollows.org?subject=Donation%20receipt%20request%20%E2%80%94%20PayMe%20gift%20%28The%20Fred%20Hollows%20Foundation%29&amp;body=Hello%2C%0A%0AI%20made%20a%20donation%20to%20The%20Fred%20Hollows%20Foundation%20via%20PayMe%20and%20would%20like%20to%20request%20a%20donation%20receipt.%20The%20PayMe%20payment%20confirmation%20screenshot%20is%20attached%20to%20this%20email.%0A%0ATransaction%20code%20%28bottom%20of%20the%20screenshot%29%3A%0ADonation%20amount%3A%20HK%24%0ADonation%20date%3A%0ADonor%20name%3A%0AName%20on%20receipt%20%28English%29%3A%0AContact%20email%3A%0A%0AThank%20you."
                      data-mailto-zh="mailto:Hkinfo@hollows.org?subject=%E6%8D%90%E6%AC%BE%E6%94%B6%E6%93%9A%E7%94%B3%E8%AB%8B%20%E2%80%94%20PayMe%20%E6%8D%90%E6%AC%BE%EF%BC%88%E8%AD%B7%E7%9E%B3%E8%A1%8C%E5%8B%95%EF%BC%89&amp;body=%E4%BD%A0%E5%A5%BD%EF%BC%8C%0A%0A%E6%9C%AC%E4%BA%BA%E9%80%8F%E9%81%8E%20PayMe%20%E6%8D%90%E6%AC%BE%E4%BA%88%E8%AD%B7%E7%9E%B3%E8%A1%8C%E5%8B%95%EF%BC%88The%20Fred%20Hollows%20Foundation%EF%BC%89%EF%BC%8C%E7%8F%BE%E7%94%B3%E8%AB%8B%E6%8D%90%E6%AC%BE%E6%94%B6%E6%93%9A%E3%80%82PayMe%20%E4%BB%98%E6%AC%BE%E7%A2%BA%E8%AA%8D%E7%95%AB%E9%9D%A2%E6%88%AA%E5%9C%96%E5%B7%B2%E9%99%84%E6%96%BC%E6%9C%AC%E9%9B%BB%E9%83%B5%E3%80%82%0A%0A%E4%BA%A4%E6%98%93%E7%B7%A8%E8%99%9F%EF%BC%88%E6%88%AA%E5%9C%96%E5%BA%95%E9%83%A8%EF%BC%89%EF%BC%9A%0A%E6%8D%90%E6%AC%BE%E9%87%91%E9%A1%8D%EF%BC%9AHK%24%0A%E6%8D%90%E6%AC%BE%E6%97%A5%E6%9C%9F%EF%BC%9A%0A%E6%8D%90%E6%AC%BE%E4%BA%BA%E5%A7%93%E5%90%8D%EF%BC%9A%0A%E6%94%B6%E6%93%9A%E6%8A%AC%E9%A0%AD%EF%BC%88%E8%8B%B1%E6%96%87%E5%A7%93%E5%90%8D%EF%BC%89%EF%BC%9A%0A%E8%81%AF%E7%B5%A1%E9%9B%BB%E9%83%B5%EF%BC%9A%0A%0A%E8%AC%9D%E8%AC%9D%E3%80%82" data-mailto-en="mailto:Hkinfo@hollows.org?subject=Donation%20receipt%20request%20%E2%80%94%20PayMe%20gift%20%28The%20Fred%20Hollows%20Foundation%29&amp;body=Hello%2C%0A%0AI%20made%20a%20donation%20to%20The%20Fred%20Hollows%20Foundation%20via%20PayMe%20and%20would%20like%20to%20request%20a%20donation%20receipt.%20The%20PayMe%20payment%20confirmation%20screenshot%20is%20attached%20to%20this%20email.%0A%0ATransaction%20code%20%28bottom%20of%20the%20screenshot%29%3A%0ADonation%20amount%3A%20HK%24%0ADonation%20date%3A%0ADonor%20name%3A%0AName%20on%20receipt%20%28English%29%3A%0AContact%20email%3A%0A%0AThank%20you."
-                     target="_top" rel="noopener" data-i18n="s3.rcpt.payme.cta">Request receipt by email</a>
+                     data-i18n="s3.rcpt.payme.cta">Request receipt by email</a>
+                  <p class="helpmail-hint" data-i18n="s3.rcpt.payme.hint">If your email app does not open, write to Hkinfo@hollows.org.</p>
                 </div>
 
                 <p class="houtro" data-i18n="s3.rcpt.payme.outro">Attach the screenshot to your email and give the donor's name, the name for the receipt (in English) and a contact email.</p>
@@ -1249,6 +1251,7 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       "s3.rcpt.payme.s2": "畫面最底部的交易編號（條碼上方）是 PayMe 提供的唯一紀錄，請截圖整個畫面。",
       "s3.rcpt.payme.alt2": "PayMe 確認畫面底部：一串交易編號置於條碼上方",
       "s3.rcpt.payme.cta": "以電郵申請收據",
+      "s3.rcpt.payme.hint": "如電郵程式沒有開啟，請直接電郵至 Hkinfo@hollows.org。",
       "s3.rcpt.payme.outro": "電郵請附上該截圖，並註明捐款人姓名、收據抬頭（英文姓名）及聯絡電郵。",
       "s3.lede": "以手機掃描 PayMe 或 AlipayHK 二維碼，或於護瞳行動網站以信用卡付款。",
       "s3.alipay.sub": "開啟 AlipayHK 完成捐款",
@@ -1416,6 +1419,7 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       "s3.rcpt.payme.s2": "The transaction code at the very bottom, above the barcode, is the only record PayMe gives \u2014 screenshot the whole screen.",
       "s3.rcpt.payme.alt2": "The bottom of the PayMe confirmation: a transaction code sitting above a barcode",
       "s3.rcpt.payme.cta": "Request receipt by email",
+      "s3.rcpt.payme.hint": "If your email app does not open, write to Hkinfo@hollows.org.",
       "s3.rcpt.payme.outro": "Attach the screenshot to your email and give the donor's name, the name for the receipt (in English) and a contact email.",
       "s3.lede": "Scan the PayMe or AlipayHK code with your phone, or pay by credit card on the Foundation's donation page.",
       "s3.alipay.sub": "Open AlipayHK and give",
@@ -2223,6 +2227,26 @@ body[data-part] .wrap{min-height:100vh;padding-block:clamp(14px,3vw,22px)}
       if (pop.hidden) return;
       if (pop.contains(e.target) || btn.contains(e.target)) return;
       helpOpen(false);
+    });
+  });
+
+  /* ---------- the PayMe receipt mailto ----------
+     An anchor's default mailto navigation can be silently swallowed inside a
+     host frame (a sandboxed preview pane especially), so the click is handed to
+     the top document explicitly, with a new-tab fallback when the top is
+     cross-origin and refuses the assignment. The hint under the button always
+     shows the address, so a blocked launch is never a dead end. */
+  $$("[data-mailto-zh]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var href = a.getAttribute("href");
+      if (!href) return;
+      e.preventDefault();
+      if (window.top === window) { window.location.href = href; return; }
+      try { window.top.location.href = href; }
+      catch (err) {
+        try { window.open(href, "_blank"); }
+        catch (e2) { window.location.href = href; }
+      }
     });
   });
 
