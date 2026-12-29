@@ -381,6 +381,24 @@ with sync_playwright() as pw:
     body = f.evaluate("() => document.body.innerText")
     banned = [w for w in ("POC", "test mode", "test code", "示意", "placeholder", "Placeholder") if w in body]
     check("no POC or placeholder text remains in the payment block", [] if not banned else [str(banned)])
+
+    # 30 Dec: clicking the tile CTA must ALWAYS have a visible result. A mailto is
+    # only a request to the OS — a sandboxed pane, Electron webview or a machine with
+    # no mail handler swallows it — so the fallback (recipient + prepared text + copy
+    # button) reveals under the button whatever the OS does.
+    f.click("#payme-email-tile")
+    f.wait_for_timeout(500)
+    fbx = f.evaluate("""() => {
+        const fb = document.querySelector('.mailfall[data-for="payme-email-tile"]');
+        if (!fb) return {found: false};
+        const ta = fb.querySelector('.mailtext');
+        return {found: true, hidden: fb.hidden, vis: fb.getBoundingClientRect().height > 0,
+                val: ta ? ta.value : '', copy: !!fb.querySelector('.helpmail-copy')};
+    }""")
+    check("clicking the PayMe tile email button reveals the copy fallback (to / subject / body)",
+          [] if (fbx.get("found") and not fbx["hidden"] and fbx["vis"] and fbx["copy"]
+                 and "Hkinfo@hollows.org" in fbx["val"] and "Subject:" in fbx["val"]
+                 and "HK$" in fbx["val"]) else [str(fbx)[:300]])
     pg.close()
 
     # ---------------------------------------------------------------- D2 · narrow viewport

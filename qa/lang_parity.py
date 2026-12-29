@@ -113,6 +113,9 @@ BAK = ROOT / "embed" / "index.html.bak-pre-en-20261115"
 # 30 Dec (the email CTA also sits on the PayMe tile, qa/apply_payme_tile_email_20261230.py:
 # the same s3.rcpt.payme.cta string renders twice — in the tile and in the tooltip.
 # No new copy; DOM re-order/duplication, rebased.)
+# 30 Dec (the mailto CTA gets a guaranteed-visible fallback, qa/apply_payme_mail_fallback_20261230.py:
+# three new keys — s3.rcpt.payme.fallback / copy / copied — in both tables, plus the
+# fallback blocks' markup. DELIBERATE zh copy, rebased.)
 # What the gate is for survives each rebase: the ZH
 # build may only change where a change was signed off, and every assertion below still
 # fails on an accidental drift.

@@ -83,6 +83,12 @@ Measured by `qa/sweep_heights.py` at **22 widths from 320px to 1440px**, per lan
 >   tile's stretched link (z-index 2) and kept visible by the phone collapse rule. It is a
 >   sibling, not a child, because `.helppop` anchors to `.payhelp` — a button inside would
 >   move the panel's anchor and push it past the frame on a phone.
+> - **30 Dec 2026 — the mailto CTA always has a visible result.** A mailto is only a request
+>   to the OS (a sandboxed pane / Electron webview / no mail handler swallows it), so the
+>   click also reveals a fallback under the button: recipient, the pre-filled text in a
+>   selectable textarea, and a copy button. The tile fallback is an absolute overlay
+>   (`tile-a-txt` is its containing block) so it adds no height; the tooltip fallback sits
+>   in the panel's own scroll area. Verified at 320–1440px, both languages.
 >   (`pay` 538/577 peak; `all` 2037/2228 peak, still inside 2100/2275).
 
 > **Revised 25 Nov 2026 (the disclaimer left the widget, `qa/apply_remove_disclaimer_20261125.py`).**
